@@ -31,6 +31,12 @@ const SEMANTIC_ATTRS: &[&str] = &[
     "content",
 ];
 
+impl Default for Profile {
+    fn default() -> Self {
+        Profile::balanced()
+    }
+}
+
 impl Profile {
     pub fn conservative() -> Self {
         Profile {

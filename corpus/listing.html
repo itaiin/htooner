@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse the full Northwind housewares catalogue.">
+  <title>Catalogue — Northwind Housewares</title>
+  <link rel="stylesheet" href="/assets/app.7f3a9c.css">
+  <link rel="preconnect" href="https://cdn.example.com">
+  <style>
+    .product-card{border:1px solid #eee;border-radius:8px;padding:12px}
+    .product-card__img{width:100%;height:auto;object-fit:cover}
+    .price{font-weight:600;color:#111}
+    .badge{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    .layout-stack > * + *{margin-top:8px}
+  </style>
+  <script>
+    window.__PRELOAD__ = {"currency":"USD","locale":"en-US","experiments":["grid_v2","fast_cart"]};
+    document.addEventListener('DOMContentLoaded',function(){
+      document.querySelectorAll('.js-product').forEach(function(el){
+        el.addEventListener('click',function(){ analytics.track('card_click', el.dataset.analyticsId); });
+      });
+    });
+  </script>
+</head>
+<body class="page page--catalogue">
+  <header class="site-header">
+    <div class="site-header__inner container">
+      <a class="site-logo" href="/">Northwind</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="site-nav__link" href="/">Home</a>
+        <a class="site-nav__link" href="/products">Products</a>
+        <a class="site-nav__link" href="/about">About</a>
+        <a class="site-nav__link" href="/support">Support</a>
+      </nav>
+    </div>
+  </header>
+  <main id="catalogue" class="main main--grid">
+    <div class="container container--wide">
+      <h1 class="page-title">Housewares</h1>
+      <p class="page-intro">Everything for the kitchen and the desk. Free shipping over <strong>$50</strong>, and returns are handled at <a href="/returns">our returns centre</a>.</p>
+      <ul class="product-grid grid grid--4up">
+      <li class="product-card card--grid js-product" data-analytics-id="prod-0">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p0.jpg" alt="Aurora Desk Lamp" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/0">Aurora Desk Lamp</a>
+            <span class="product-card__price price">86.49</span>
+            <span class="product-card__rating rating">3.9</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-1">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p1.jpg" alt="Basalt Mug" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/1">Basalt Mug</a>
+            <span class="product-card__price price">16.00</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">In stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-2">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p2.jpg" alt="Cobalt Notebook" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/2">Cobalt Notebook</a>
+            <span class="product-card__price price">97.00</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">In stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-3">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p3.jpg" alt="Drift Backpack" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/3">Drift Backpack</a>
+            <span class="product-card__price price">13.00</span>
+            <span class="product-card__rating rating">3.9</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-4">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p4.jpg" alt="Ember Kettle" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/4">Ember Kettle</a>
+            <span class="product-card__price price">21.49</span>
+            <span class="product-card__rating rating">4.2</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-5">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p5.jpg" alt="Fjord Chair" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/5">Fjord Chair</a>
+            <span class="product-card__price price">112.00</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">In stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-6">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p6.jpg" alt="Glacier Bottle" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/6">Glacier Bottle</a>
+            <span class="product-card__price price">61.00</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-7">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p7.jpg" alt="Harbor Wallet" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/7">Harbor Wallet</a>
+            <span class="product-card__price price">105.00</span>
+            <span class="product-card__rating rating">4.5</span>
+            <span class="product-card__stock badge">In stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-8">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p8.jpg" alt="Indigo Blanket" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/8">Indigo Blanket</a>
+            <span class="product-card__price price">146.49</span>
+            <span class="product-card__rating rating">4.7</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-9">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p9.jpg" alt="Juniper Candle" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/9">Juniper Candle</a>
+            <span class="product-card__price price">40.00</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-10">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p10.jpg" alt="Kelp Cutting Board" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/10">Kelp Cutting Board</a>
+            <span class="product-card__price price">147.49</span>
+            <span class="product-card__rating rating">4.2</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-11">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p11.jpg" alt="Lumen Speaker" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/11">Lumen Speaker</a>
+            <span class="product-card__price price">150.49</span>
+            <span class="product-card__rating rating">4.7</span>
+            <span class="product-card__stock badge">In stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-12">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p12.jpg" alt="Meridian Watch" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/12">Meridian Watch</a>
+            <span class="product-card__price price">144.00</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">In stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-13">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p13.jpg" alt="Nimbus Pillow" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/13">Nimbus Pillow</a>
+            <span class="product-card__price price">162.49</span>
+            <span class="product-card__rating rating">3.9</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-14">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p14.jpg" alt="Onyx Pen Set" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/14">Onyx Pen Set</a>
+            <span class="product-card__price price">140.99</span>
+            <span class="product-card__rating rating">4.7</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-15">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p15.jpg" alt="Quarry Planter" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/15">Quarry Planter</a>
+            <span class="product-card__price price">153.99</span>
+            <span class="product-card__rating rating">4.7</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-16">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p16.jpg" alt="Ridge Tumbler" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/16">Ridge Tumbler</a>
+            <span class="product-card__price price">67.49</span>
+            <span class="product-card__rating rating">4.5</span>
+            <span class="product-card__stock badge">In stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-17">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p17.jpg" alt="Slate Coaster" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/17">Slate Coaster</a>
+            <span class="product-card__price price">151.95</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-18">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p18.jpg" alt="Tundra Gloves" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/18">Tundra Gloves</a>
+            <span class="product-card__price price">91.99</span>
+            <span class="product-card__rating rating">4.7</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-19">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p19.jpg" alt="Umber Apron" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/19">Umber Apron</a>
+            <span class="product-card__price price">22.00</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-20">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p20.jpg" alt="Verdant Vase" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/20">Verdant Vase</a>
+            <span class="product-card__price price">46.95</span>
+            <span class="product-card__rating rating">4.5</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-21">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p21.jpg" alt="Willow Basket" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/21">Willow Basket</a>
+            <span class="product-card__price price">111.00</span>
+            <span class="product-card__rating rating">4.2</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-22">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p22.jpg" alt="Xenon Torch" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/22">Xenon Torch</a>
+            <span class="product-card__price price">150.95</span>
+            <span class="product-card__rating rating">4.7</span>
+            <span class="product-card__stock badge">Backorder</span>
+          </div>
+        </div>
+      </li>
+      <li class="product-card card--grid js-product" data-analytics-id="prod-23">
+        <div class="product-card__inner layout-stack">
+          <div class="product-card__media media-frame">
+            <img src="/img/p23.jpg" alt="Yarrow Soap" class="product-card__img lazyload">
+          </div>
+          <div class="product-card__body content-block">
+            <a class="product-card__title link link--reset" href="/products/23">Yarrow Soap</a>
+            <span class="product-card__price price">93.99</span>
+            <span class="product-card__rating rating">4.8</span>
+            <span class="product-card__stock badge">Low stock</span>
+          </div>
+        </div>
+      </li>
+      </ul>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="site-footer__inner container">
+      <p class="copyright">&copy; 2026 Northwind Housewares</p>
+    </div>
+  </footer>
+  <script src="/assets/app.7f3a9c.js" defer></script>
+</body>
+</html>
