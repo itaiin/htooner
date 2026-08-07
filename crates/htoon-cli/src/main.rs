@@ -1,4 +1,6 @@
 mod args;
+mod fetch;
+mod sniff;
 
 use std::process::ExitCode;
 
@@ -33,7 +35,17 @@ fn run(cli: &Cli) -> Result<String, String> {
             let out = convert(&html, &opts);
             Ok(stats_line(&html, &out))
         }
-        Cmd::Fetch { .. } | Cmd::Decode { .. } | Cmd::Bench { .. } | Cmd::Hook { .. } | Cmd::Mcp => {
+        Cmd::Fetch { url, timeout } => {
+            let got = fetch::fetch_html(url, *timeout)?;
+            // Non-markup responses are returned untouched; converting JSON or
+            // plain text would only corrupt it.
+            if got.is_html {
+                Ok(convert(&got.body, &opts))
+            } else {
+                Ok(got.body)
+            }
+        }
+        Cmd::Decode { .. } | Cmd::Bench { .. } | Cmd::Hook { .. } | Cmd::Mcp => {
             Err("not implemented yet".to_string())
         }
     }

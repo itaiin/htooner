@@ -75,3 +75,27 @@ fn no_legend_suppresses_the_header() {
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(!s.starts_with("# htoon"), "got:\n{}", &s[..200.min(s.len())]);
 }
+
+#[test]
+fn fetch_rejects_unsupported_scheme() {
+    let out = Command::new(bin())
+        .arg("fetch")
+        .arg("ftp://example.com/x")
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    let e = String::from_utf8_lossy(&out.stderr);
+    assert!(!e.contains("panicked"), "got: {e}");
+    assert!(e.contains("unsupported scheme"), "got: {e}");
+}
+
+#[test]
+fn fetch_reports_connection_failure_cleanly() {
+    let out = Command::new(bin())
+        .arg("fetch")
+        .arg("http://127.0.0.1:1/x")
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("panicked"));
+}
