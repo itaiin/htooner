@@ -63,9 +63,17 @@ fn run(cli: &Cli) -> Result<String, String> {
             let text = read_file(path)?;
             htoon_core::decode::decode(&text)
         }
+        Cmd::Mcp => {
+            // The MCP crate stays HTTP-free; the CLI supplies the fetcher.
+            let server = htoon_mcp::Server::new(Box::new(|url: &str| {
+                fetch::fetch_html(url, 20).map(|f| f.body)
+            }));
+            htoon_mcp::serve_stdio(&server)?;
+            Ok(String::new())
+        }
         // Handled above, before any fallible step.
         Cmd::Hook { .. } => Ok("{}".to_string()),
-        Cmd::Bench { .. } | Cmd::Mcp => Err("not implemented yet".to_string()),
+        Cmd::Bench { .. } => Err("not implemented yet".to_string()),
     }
 }
 

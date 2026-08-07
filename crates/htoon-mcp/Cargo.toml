@@ -1,0 +1,8 @@
+[package]
+name = "htoon-mcp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+htoon-core = { path = "../htoon-core" }
+serde_json.workspace = true
