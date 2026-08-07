@@ -1,5 +1,6 @@
 mod args;
 mod fetch;
+mod hook;
 mod sniff;
 
 use std::process::ExitCode;
@@ -24,6 +25,19 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: &Cli) -> Result<String, String> {
+    // The hook is handled before anything fallible: it must exit 0 and emit a
+    // pass-through response no matter what, including on bad flags.
+    if let Cmd::Hook { install } = &cli.cmd {
+        if *install {
+            return Ok(format!("{}\n", hook::INSTALL_SNIPPET));
+        }
+        let mut payload = String::new();
+        if std::io::Read::read_to_string(&mut std::io::stdin(), &mut payload).is_err() {
+            return Ok("{}".to_string());
+        }
+        return Ok(hook::handle(&payload));
+    }
+
     let opts = cli.build_opts()?;
     match &cli.cmd {
         Cmd::Convert { path } => {
@@ -49,7 +63,9 @@ fn run(cli: &Cli) -> Result<String, String> {
             let text = read_file(path)?;
             htoon_core::decode::decode(&text)
         }
-        Cmd::Bench { .. } | Cmd::Hook { .. } | Cmd::Mcp => Err("not implemented yet".to_string()),
+        // Handled above, before any fallible step.
+        Cmd::Hook { .. } => Ok("{}".to_string()),
+        Cmd::Bench { .. } | Cmd::Mcp => Err("not implemented yet".to_string()),
     }
 }
 

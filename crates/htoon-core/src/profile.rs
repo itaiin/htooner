@@ -61,7 +61,10 @@ impl Profile {
             keep_classes: 2,
             collapse_wrappers: true,
             inline_markdown: true,
-            max_text: 400,
+            // A safety valve against pathological nodes, not a routine
+            // compressor: ordinary paragraphs run well past 400 characters,
+            // and silently clipping them loses content the agent asked for.
+            max_text: 4000,
             min_rows: 3,
             drop_chrome: false,
             lossless: false,
@@ -72,7 +75,7 @@ impl Profile {
         Profile {
             keep_classes: 0,
             drop_chrome: true,
-            max_text: 200,
+            max_text: 1000,
             ..Profile::balanced()
         }
     }
