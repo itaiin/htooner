@@ -5,7 +5,12 @@
 
 use crate::dom::{Dom, NodeId, NodeKind, TableGroup};
 use crate::profile::Profile;
-use crate::shape::{MAX_SLOTS, Shape, shape_of, slot_value};
+use crate::shape::{Shape, dedup_names, shape_of, slot_value, structural_tag};
+
+/// Longest sibling cycle considered. Records built from more than four
+/// interleaved elements are rare, and every extra period multiplies the
+/// chance of matching noise rather than structure.
+const MAX_PERIOD: usize = 4;
 
 pub fn tabularize(dom: &mut Dom, profile: &Profile) {
     if profile.lossless || profile.min_rows == usize::MAX {
@@ -40,40 +45,126 @@ fn group_children(dom: &mut Dom, parent: NodeId, profile: &Profile) -> Vec<NodeI
     let mut out: Vec<NodeId> = Vec::new();
     let mut i = 0;
     while i < kids.len() {
-        let Some(shape) = shapes[i].clone() else {
-            out.push(kids[i]);
-            i += 1;
-            continue;
-        };
-        let mut j = i + 1;
-        while j < kids.len() && shapes[j].as_ref().map(|s| &s.sig) == Some(&shape.sig) {
-            j += 1;
+        match best_cycle(&shapes, i, profile) {
+            Some((period, cycles)) => {
+                let span = period * cycles;
+                let positions: Vec<Shape> = shapes[i..i + period]
+                    .iter()
+                    .map(|s| s.clone().expect("cycle positions are shaped"))
+                    .collect();
+                out.push(build_table(
+                    dom,
+                    parent,
+                    &kids[i..i + span],
+                    &positions,
+                    cycles,
+                ));
+                i += span;
+            }
+            None => {
+                out.push(kids[i]);
+                i += 1;
+            }
         }
-        let run = &kids[i..j];
-        if run.len() >= profile.min_rows
-            && !shape.slots.is_empty()
-            && shape.slots.len() <= MAX_SLOTS
-        {
-            out.push(build_table(dom, parent, run, &shape));
-        } else {
-            out.extend_from_slice(run);
-        }
-        i = j;
     }
     out
 }
 
-fn build_table(dom: &mut Dom, parent: NodeId, run: &[NodeId], shape: &Shape) -> NodeId {
-    let row_tag = dom.node(run[0]).tag().unwrap_or_default().to_string();
-    let positional: Vec<String> = shape.slots.iter().map(|s| s.name.clone()).collect();
+/// Longest repeating cycle of sibling shapes starting at `start`.
+///
+/// Period 1 is the common case — a list of identical cards. Longer periods
+/// catch the equally common interleaved layout, where each logical record is
+/// several sibling elements of *different* shapes: Hacker News, for instance,
+/// gives every story a title row and a separate subtext row, so no two
+/// consecutive siblings ever match and period-1 detection finds nothing.
+fn best_cycle(shapes: &[Option<Shape>], start: usize, profile: &Profile) -> Option<(usize, usize)> {
+    let mut best: Option<(usize, usize)> = None;
+    for period in 1..=MAX_PERIOD {
+        if start + period > shapes.len() {
+            break;
+        }
+        if shapes[start..start + period].iter().any(Option::is_none) {
+            continue;
+        }
+        let cycles = count_cycles(shapes, start, period);
+        if cycles < profile.min_rows {
+            continue;
+        }
+        let slots: usize = shapes[start..start + period]
+            .iter()
+            .map(|s| s.as_ref().map_or(0, |s| s.slots.len()))
+            .sum();
+        if slots == 0 || slots > profile.max_slots {
+            continue;
+        }
+        // Prefer the cycle covering the most siblings; on a tie the shorter
+        // period is the simpler, truer reading of the structure.
+        let covers = period * cycles;
+        if best.is_none_or(|(bp, bc)| covers > bp * bc) {
+            best = Some((period, cycles));
+        }
+    }
+    best
+}
+
+fn count_cycles(shapes: &[Option<Shape>], start: usize, period: usize) -> usize {
+    let mut cycles = 0;
+    loop {
+        let base = start + cycles * period;
+        if base + period > shapes.len() {
+            return cycles;
+        }
+        let matches = (0..period).all(|j| {
+            shapes[base + j].as_ref().map(|s| &s.sig) == shapes[start + j].as_ref().map(|s| &s.sig)
+        });
+        if !matches {
+            return cycles;
+        }
+        cycles += 1;
+    }
+}
+
+/// Builds one tabular block. `positions` holds one shape per element of the
+/// cycle, so a period-1 run has a single shape and an interleaved layout has
+/// one per sibling in the repeating group.
+fn build_table(
+    dom: &mut Dom,
+    parent: NodeId,
+    run: &[NodeId],
+    positions: &[Shape],
+    cycles: usize,
+) -> NodeId {
+    let period = positions.len();
+    // Ids differ per row, so the header must not assert the first row's.
+    let row_tag = (0..period)
+        .map(|j| structural_tag(dom.node(run[j]).tag().unwrap_or_default()))
+        .collect::<Vec<_>>()
+        .join("+");
+
+    let positional = dedup_names(
+        positions
+            .iter()
+            .flat_map(|s| s.slots.iter().map(|s| s.name.clone()))
+            .collect(),
+    );
     // A real `<thead>` names the columns far better than `td.td2` ever could.
     let columns = header_names(dom, parent)
         .filter(|h| h.len() == positional.len())
         .unwrap_or(positional);
-    let rows: Vec<Vec<String>> = run
-        .iter()
-        .map(|&r| shape.slots.iter().map(|s| slot_value(dom, r, s)).collect())
-        .collect();
+
+    let mut rows: Vec<Vec<String>> = Vec::with_capacity(cycles);
+    for m in 0..cycles {
+        let mut row = Vec::new();
+        for (j, shape) in positions.iter().enumerate() {
+            let node = run[m * period + j];
+            for slot in &shape.slots {
+                row.push(slot_value(dom, node, slot));
+            }
+        }
+        rows.push(row);
+    }
+    let (columns, rows) = drop_separator_columns(columns, rows);
+
     let line = dom.node(run[0]).line;
     let group = TableGroup {
         row_tag,
@@ -84,6 +175,40 @@ fn build_table(dom: &mut Dom, parent: NodeId, run: &[NodeId], shape: &Shape) -> 
     // `push` appends to the parent's child list, but `group_children` rebuilds
     // that list wholesale afterwards, so the transient append is discarded.
     dom.push(NodeKind::Table(group), line, Some(parent))
+}
+
+/// Removes columns that hold the same punctuation in every row.
+///
+/// Markup uses literal separators between fields — `(`, `)`, `·`, ` | ` — and
+/// each becomes a slot. A column whose value never varies carries no per-row
+/// information, and one made purely of punctuation carries no meaning either,
+/// so it is pure noise once tabularized. Constant columns containing letters
+/// or digits are kept: those are labels, and a reader may want them.
+fn drop_separator_columns(
+    columns: Vec<String>,
+    rows: Vec<Vec<String>>,
+) -> (Vec<String>, Vec<Vec<String>>) {
+    let keep: Vec<bool> = (0..columns.len())
+        .map(|c| {
+            let first = rows.first().and_then(|r| r.get(c));
+            let constant = rows
+                .iter()
+                .all(|r| r.get(c).map(String::as_str) == first.map(String::as_str));
+            let punctuation = first.is_some_and(|v| !v.chars().any(char::is_alphanumeric));
+            !(constant && punctuation)
+        })
+        .collect();
+
+    if keep.iter().all(|&k| k) || !keep.iter().any(|&k| k) {
+        return (columns, rows);
+    }
+    let filter = |v: Vec<String>| -> Vec<String> {
+        v.into_iter()
+            .zip(&keep)
+            .filter_map(|(x, &k)| k.then_some(x))
+            .collect()
+    };
+    (filter(columns), rows.into_iter().map(filter).collect())
 }
 
 /// Column names taken from the enclosing table's header row.
@@ -301,6 +426,105 @@ mod tests {
     }
 
     #[test]
+    fn groups_interleaved_rows_as_one_record() {
+        // The Hacker News shape: every story is a title row plus a separate
+        // subtext row, so no two consecutive siblings ever match.
+        let story = |i: u32| {
+            format!(
+                "<tr class=\"athing\"><td class=\"title\"><a href=\"/s/{i}\">Story {i}</a></td></tr>\
+                 <tr><td class=\"subtext\"><span class=\"score\">{i} points</span></td></tr>"
+            )
+        };
+        let html = format!(
+            "<table><tbody>{}{}{}</tbody></table>",
+            story(1),
+            story(2),
+            story(3)
+        );
+        let mut dom = prep(&html);
+        tabularize(&mut dom, &Profile::balanced());
+        let t = tables(&dom);
+        assert_eq!(t.len(), 1, "expected one compound table, got {t:?}");
+        // Each position keeps its collapsed selector chain, joined by `+`.
+        assert_eq!(
+            t[0].row_tag,
+            "tr.athing>td.title>a+tr>td.subtext>span.score"
+        );
+        assert_eq!(t[0].rows.len(), 3, "one row per story");
+        assert!(
+            t[0].rows[1].contains(&"Story 2".to_string())
+                && t[0].rows[1].contains(&"2 points".to_string()),
+            "title and subtext must land in the same record: {:?}",
+            t[0].rows[1]
+        );
+    }
+
+    #[test]
+    fn drops_constant_punctuation_columns() {
+        let row =
+            |a: &str, b: &str| format!("<li><span>{a}</span><span> | </span><span>{b}</span></li>");
+        let html = format!(
+            "<ul>{}{}{}</ul>",
+            row("x", "1"),
+            row("y", "2"),
+            row("z", "3")
+        );
+        let mut dom = prep(&html);
+        tabularize(&mut dom, &Profile::balanced());
+        let t = tables(&dom);
+        assert_eq!(t[0].columns.len(), 2, "separator column survived: {t:?}");
+        assert_eq!(t[0].rows[0], vec!["x".to_string(), "1".to_string()]);
+    }
+
+    #[test]
+    fn keeps_a_constant_column_that_carries_words() {
+        let row = |a: &str| format!("<li><span>{a}</span><span>points</span></li>");
+        let html = format!("<ul>{}{}{}</ul>", row("1"), row("2"), row("3"));
+        let mut dom = prep(&html);
+        tabularize(&mut dom, &Profile::balanced());
+        let t = tables(&dom);
+        assert_eq!(t[0].columns.len(), 2, "label column was dropped: {t:?}");
+    }
+
+    #[test]
+    fn generated_column_names_never_collide_with_real_ones() {
+        // `a@href` renames to `a@href2`, which must not clash with the genuine
+        // second `a@href` slot in the same row.
+        let row = "<li><a href=\"/1\">x</a><a href=\"/2\">y</a><a href=\"/3\">z</a></li>";
+        let html = format!("<ul>{row}{row}{row}</ul>");
+        let mut dom = prep(&html);
+        tabularize(&mut dom, &Profile::balanced());
+        let cols = &tables(&dom)[0].columns;
+        let unique: std::collections::HashSet<_> = cols.iter().collect();
+        assert_eq!(unique.len(), cols.len(), "duplicate columns: {cols:?}");
+    }
+
+    #[test]
+    fn prefers_period_one_when_both_would_match() {
+        // Four identical siblings match at period 1 and period 2 equally;
+        // the simpler reading must win.
+        let mut dom = prep("<ul><li>a</li><li>b</li><li>c</li><li>d</li></ul>");
+        tabularize(&mut dom, &Profile::balanced());
+        let t = tables(&dom);
+        assert_eq!(t.len(), 1);
+        assert_eq!(
+            t[0].row_tag, "li",
+            "expected period 1, got {:?}",
+            t[0].row_tag
+        );
+        assert_eq!(t[0].rows.len(), 4);
+    }
+
+    #[test]
+    fn ignores_a_cycle_with_too_few_repetitions() {
+        // A/B/A/B is only two cycles — below the threshold, so it stays nested.
+        let html = "<div><p>a</p><span>1</span><p>b</p><span>2</span></div>";
+        let mut dom = prep(html);
+        tabularize(&mut dom, &Profile::balanced());
+        assert_eq!(tables(&dom).len(), 0);
+    }
+
+    #[test]
     fn respects_min_rows_override() {
         let mut dom = prep("<ul><li>a</li><li>b</li></ul>");
         let mut p = Profile::balanced();
@@ -324,15 +548,17 @@ mod tests {
             .collect();
         let html = format!("<ul><li>{cell}</li><li>{cell}</li><li>{cell}</li></ul>");
         let mut dom = prep(&html);
-        tabularize(&mut dom, &Profile::balanced());
-        assert!(tags.len() > MAX_SLOTS, "fixture must exceed the slot cap");
+        let mut p = Profile::balanced();
+        p.max_slots = 5;
+        assert!(tags.len() > p.max_slots, "fixture must exceed the slot cap");
+        tabularize(&mut dom, &p);
         assert_eq!(tables(&dom).len(), 0, "got {:?}", tables(&dom));
     }
 
     #[test]
-    fn tabularizes_inner_run_when_outer_shape_is_too_wide() {
-        // 20 uniform spans per row: the spans group, and that grouping leaves
-        // the `li` shape slot-free, so no outer table is produced either.
+    fn wide_uniform_rows_collapse_into_a_single_outer_table() {
+        // 20 uniform spans per row. A wide table over 3 rows still beats three
+        // copies of the nested markup, so the outer run wins.
         let cell = (0..20)
             .map(|i| format!("<span>{i}</span>"))
             .collect::<String>();
@@ -340,7 +566,23 @@ mod tests {
         let mut dom = prep(&html);
         tabularize(&mut dom, &Profile::balanced());
         let t = tables(&dom);
-        assert_eq!(t.len(), 3, "one span table per li");
+        assert_eq!(t.len(), 1, "got {t:?}");
+        assert_eq!(t[0].row_tag, "li");
+        assert_eq!(t[0].columns.len(), 20);
+    }
+
+    #[test]
+    fn tabularizes_inner_run_when_outer_shape_exceeds_the_cap() {
+        let cell = (0..20)
+            .map(|i| format!("<span>{i}</span>"))
+            .collect::<String>();
+        let html = format!("<ul><li>{cell}</li><li>{cell}</li><li>{cell}</li></ul>");
+        let mut dom = prep(&html);
+        let mut p = Profile::balanced();
+        p.max_slots = 15; // narrower than the 20-slot `li` shape
+        tabularize(&mut dom, &p);
+        let t = tables(&dom);
+        assert_eq!(t.len(), 3, "one span table per li, got {t:?}");
         assert!(t.iter().all(|g| g.row_tag == "span"));
     }
 

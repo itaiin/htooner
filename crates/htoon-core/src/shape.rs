@@ -12,6 +12,29 @@ use crate::dom::{Dom, NodeId, NodeKind};
 pub enum SlotKind {
     Text,
     Attr(String),
+    /// The element's `id`, which parsing splits out of the attribute list.
+    Id,
+}
+
+/// A tag with any `#id` stripped from every segment of a collapsed chain.
+///
+/// Ids are values, not structure: an id is unique by definition, so leaving it
+/// in the signature makes every repeated record look different and defeats
+/// tabularization entirely. Real pages hit this constantly — Hacker News gives
+/// each story row an id derived from its item number.
+pub fn structural_tag(tag: &str) -> String {
+    tag.split('>')
+        .map(|seg| match seg.find('#') {
+            // Classes may follow the id, so keep everything after them.
+            Some(h) => {
+                let rest = &seg[h + 1..];
+                let tail = rest.find('.').map(|d| &rest[d..]).unwrap_or("");
+                format!("{}{}", &seg[..h], tail)
+            }
+            None => seg.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(">")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -29,10 +52,6 @@ pub struct Shape {
     pub sig: String,
     pub slots: Vec<Slot>,
 }
-
-/// Above this many variable slots a tabular block stops being an improvement
-/// over the nested form.
-pub const MAX_SLOTS: usize = 12;
 
 pub fn shape_of(dom: &Dom, id: NodeId) -> Option<Shape> {
     let n = dom.node(id);
@@ -59,12 +78,19 @@ fn walk(
     match &n.kind {
         NodeKind::Element {
             tag,
+            id: eid,
             classes,
             attrs,
-            ..
         } => {
-            sig.push_str(&format!("({depth}:{tag}"));
+            let structural = structural_tag(tag);
+            sig.push_str(&format!("({depth}:{structural}"));
             let _ = classes;
+            // Whether an element carries an id is structural; which id it
+            // carries is a value, and becomes a column.
+            let has_id = eid.is_some() || tag.contains('#');
+            if has_id {
+                sig.push('#');
+            }
             let mut keys: Vec<&String> = attrs.iter().map(|(k, _)| k).collect();
             keys.sort();
             for k in &keys {
@@ -79,15 +105,22 @@ fn walk(
                 walk(dom, c, path, depth + 1, sig, slots, false);
                 path.pop();
             }
+            // Attribute columns use the bare tag; the class hint belongs to
+            // the text column, where it disambiguates siblings.
+            let prefix = if is_row {
+                String::new()
+            } else {
+                last_segment(&structural).to_string()
+            };
+            if eid.is_some() {
+                slots.push((format!("{prefix}@id"), SlotKind::Id, path.clone()));
+            }
             for k in keys {
-                // Attribute columns use the bare tag; the class hint belongs
-                // to the text column, where it disambiguates siblings.
-                let name = if is_row {
-                    format!("@{k}")
-                } else {
-                    format!("{}@{k}", last_segment(tag))
-                };
-                slots.push((name, SlotKind::Attr(k.clone()), path.clone()));
+                slots.push((
+                    format!("{prefix}@{k}"),
+                    SlotKind::Attr(k.clone()),
+                    path.clone(),
+                ));
             }
         }
         NodeKind::Text(_) => {
@@ -119,7 +152,8 @@ fn owner_name(dom: &Dom, id: NodeId) -> String {
     };
     match &dom.node(p).kind {
         NodeKind::Element { tag, classes, .. } => {
-            let mut b = last_segment(tag).to_string();
+            let structural = structural_tag(tag);
+            let mut b = last_segment(&structural).to_string();
             // A merged chain already carries its classes inside the tag string.
             if !tag.contains('>')
                 && let Some(c) = classes.first()
@@ -135,17 +169,38 @@ fn owner_name(dom: &Dom, id: NodeId) -> String {
 
 /// Resolves duplicate column names by appending an ordinal to later ones.
 fn name_slots(raw: Vec<(String, SlotKind, Vec<usize>)>) -> Vec<Slot> {
-    let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-    let mut out = Vec::with_capacity(raw.len());
-    for (name, kind, path) in raw {
-        let n = counts.entry(name.clone()).or_insert(0);
-        *n += 1;
-        let final_name = if *n == 1 { name } else { format!("{name}{n}") };
-        out.push(Slot {
-            name: final_name,
-            kind,
-            path,
-        });
+    let (names, rest): (Vec<String>, Vec<(SlotKind, Vec<usize>)>) =
+        raw.into_iter().map(|(n, k, p)| (n, (k, p))).unzip();
+    dedup_names(names)
+        .into_iter()
+        .zip(rest)
+        .map(|(name, (kind, path))| Slot { name, kind, path })
+        .collect()
+}
+
+/// Appends an ordinal to repeat occurrences so column names stay unique.
+/// Shared with compound rows, whose columns come from several shapes.
+///
+/// The generated name is registered alongside the originals, because a naive
+/// counter collides: `a@href` renamed to `a@href2` would otherwise clash with
+/// a genuine `a@href2` appearing later in the same row.
+pub fn dedup_names(names: Vec<String>) -> Vec<String> {
+    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(names.len());
+    for name in names {
+        if used.insert(name.clone()) {
+            out.push(name);
+            continue;
+        }
+        let mut n = 2usize;
+        loop {
+            let candidate = format!("{name}{n}");
+            if used.insert(candidate.clone()) {
+                out.push(candidate);
+                break;
+            }
+            n += 1;
+        }
     }
     out
 }
@@ -162,6 +217,10 @@ pub fn slot_value(dom: &Dom, id: NodeId, slot: &Slot) -> String {
     }
     match &slot.kind {
         SlotKind::Text => dom.node(cur).text().unwrap_or_default().to_string(),
+        SlotKind::Id => match &dom.node(cur).kind {
+            NodeKind::Element { id, .. } => id.clone().unwrap_or_default(),
+            _ => String::new(),
+        },
         SlotKind::Attr(k) => match &dom.node(cur).kind {
             NodeKind::Element { attrs, .. } => attrs
                 .iter()

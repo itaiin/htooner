@@ -11,6 +11,11 @@ pub struct Profile {
     pub inline_markdown: bool,
     pub max_text: usize,
     pub min_rows: usize,
+    /// Cap on variable slots in one tabular row, summed across a compound
+    /// cycle. Guards readability rather than economics: with three or more
+    /// rows a table beats the nested form almost regardless of width, so this
+    /// only has to stop a genuinely unreadable row.
+    pub max_slots: usize,
     pub drop_chrome: bool,
     pub lossless: bool,
 }
@@ -62,6 +67,7 @@ impl Profile {
             inline_markdown: false,
             max_text: usize::MAX,
             min_rows: 3,
+            max_slots: 40,
             drop_chrome: false,
             lossless: false,
         }
@@ -80,6 +86,7 @@ impl Profile {
             // and silently clipping them loses content the agent asked for.
             max_text: 4000,
             min_rows: 3,
+            max_slots: 40,
             drop_chrome: false,
             lossless: false,
         }
@@ -104,6 +111,7 @@ impl Profile {
             inline_markdown: false,
             max_text: usize::MAX,
             min_rows: usize::MAX,
+            max_slots: 40,
             drop_chrome: false,
             lossless: true,
         }

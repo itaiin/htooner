@@ -3,17 +3,37 @@
 Transcodes HTML into a dense, LLM-legible dialect so agents spend far fewer
 tokens reading web pages and HTML files — and reason better about what is left.
 
-**74.5% fewer tokens** across the fixture corpus, on the default profile.
+### On real pages
+
+These matter more than the fixtures, because synthetic markup flatters the
+tool. Fetched 2026-08-08, converted with the default profile:
+
+| page | in | out | saved |
+|---|---:|---:|---:|
+| `news.ycombinator.com` | 11971 | 5391 | **55.0%** |
+| Rust Book, *What is Ownership?* | 17488 | 8256 | **52.8%** |
+| Wikipedia, *Rust (programming language)* | 331293 | 167520 | **49.4%** |
+
+```bash
+curl -sL https://news.ycombinator.com/ -o /tmp/hn.html && htoon stats /tmp/hn.html
+```
+
+Real pages are not vendored into the repo (size and licensing), so these
+numbers are reproduced by fetching rather than asserted in CI.
+
+### On the fixture corpus
+
+**74.3% fewer tokens**, asserted in CI against per-fixture floors.
 
 | fixture | what it is | in | out | saved |
 |---|---|---:|---:|---:|
-| `docs.html` | prose documentation with a sidebar | 857 | 438 | 48.9% |
+| `docs.html` | prose documentation with a sidebar | 857 | 460 | 46.3% |
 | `search.html` | ten search-result cards | 1327 | 568 | 57.2% |
 | `table.html` | wide data table | 1525 | 383 | 74.9% |
 | `listing.html` | 24 product cards, class soup | 4831 | 955 | 80.2% |
 | `spa.html` | framework shell, deep wrappers | 1990 | 295 | 85.2% |
 | `template.html` | small hand-written repo template | 135 | 81 | 40.0% |
-| **total** | | **10665** | **2720** | **74.5%** |
+| **total** | | **10665** | **2742** | **74.3%** |
 
 Token counts from `htoon bench` using the `o200k` tokenizer. Reproduce with
 `cargo run -p htoon-cli -- bench --no-legend`.
@@ -189,6 +209,27 @@ Design notes: `docs/superpowers/specs/2026-08-08-htoon-design.md`.
 
 - No JavaScript execution. A client-rendered page transcodes to its
   server-delivered shell.
-- Shape hashing is exact: two cards differing by one optional `<span>` land in
-  separate runs and neither may reach the 3-row threshold.
+- Shape matching is exact: two cards differing by one optional `<span>` land in
+  separate runs, and neither may reach the 3-row threshold. This is the single
+  biggest remaining source of missed savings on real pages — optional fields
+  are everywhere. Tolerant matching, where a shape may skip an absent slot,
+  is the obvious next step.
+- Repetition is only detected between *siblings*. Records split across
+  different parents are not grouped.
+- Cycles longer than 4 siblings are not detected.
 - The `aggressive` profile can drop information you wanted. It is opt-in.
+
+## Design notes
+
+Two findings from measuring real pages, both of which cost most of the savings
+before they were fixed:
+
+**Interleaving.** Hacker News gives each story a title row and a *separate*
+subtext row, so no two consecutive siblings ever match and period-1 run
+detection finds nothing at all. Detecting a repeating *cycle* of shapes — one
+logical record per k siblings — took that page from 17.3% to 50.7%.
+
+**Ids are values, not structure.** Collapsing `td>center>a#up_49214008` bakes a
+per-record unique id into the selector chain, which made every row's signature
+different and defeated matching entirely. Signatures now record *that* an
+element has an id, never *which*, and the id becomes a column.
