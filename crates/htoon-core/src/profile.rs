@@ -1,0 +1,156 @@
+//! Pruning/collapsing aggressiveness presets.
+
+#[derive(Debug, Clone)]
+pub struct Profile {
+    pub drop_tags: Vec<&'static str>,
+    pub keep_attrs: Vec<&'static str>,
+    /// When true, every attribute survives regardless of `keep_attrs`.
+    pub keep_all_attrs: bool,
+    pub keep_classes: usize,
+    pub collapse_wrappers: bool,
+    pub inline_markdown: bool,
+    pub max_text: usize,
+    pub min_rows: usize,
+    pub drop_chrome: bool,
+    pub lossless: bool,
+}
+
+const SEMANTIC_ATTRS: &[&str] = &[
+    "href",
+    "src",
+    "alt",
+    "id",
+    "role",
+    "name",
+    "type",
+    "value",
+    "placeholder",
+    "data-testid",
+];
+
+impl Profile {
+    pub fn conservative() -> Self {
+        Profile {
+            drop_tags: vec!["script", "style"],
+            keep_attrs: SEMANTIC_ATTRS.to_vec(),
+            keep_all_attrs: true,
+            keep_classes: usize::MAX,
+            collapse_wrappers: false,
+            inline_markdown: false,
+            max_text: usize::MAX,
+            min_rows: 3,
+            drop_chrome: false,
+            lossless: false,
+        }
+    }
+
+    pub fn balanced() -> Self {
+        Profile {
+            drop_tags: vec!["script", "style", "noscript", "template"],
+            keep_attrs: SEMANTIC_ATTRS.to_vec(),
+            keep_all_attrs: false,
+            keep_classes: 2,
+            collapse_wrappers: true,
+            inline_markdown: true,
+            max_text: 400,
+            min_rows: 3,
+            drop_chrome: false,
+            lossless: false,
+        }
+    }
+
+    pub fn aggressive() -> Self {
+        Profile {
+            keep_classes: 0,
+            drop_chrome: true,
+            max_text: 200,
+            ..Profile::balanced()
+        }
+    }
+
+    pub fn lossless() -> Self {
+        Profile {
+            drop_tags: Vec::new(),
+            keep_attrs: Vec::new(),
+            keep_all_attrs: true,
+            keep_classes: usize::MAX,
+            collapse_wrappers: false,
+            inline_markdown: false,
+            max_text: usize::MAX,
+            min_rows: usize::MAX,
+            drop_chrome: false,
+            lossless: true,
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Profile> {
+        match name {
+            "conservative" => Some(Profile::conservative()),
+            "balanced" => Some(Profile::balanced()),
+            "aggressive" => Some(Profile::aggressive()),
+            "lossless" => Some(Profile::lossless()),
+            _ => None,
+        }
+    }
+
+    pub fn attr_allowed(&self, name: &str) -> bool {
+        if self.keep_all_attrs {
+            return true;
+        }
+        if name.starts_with("aria-") {
+            return true;
+        }
+        self.keep_attrs.contains(&name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn balanced_drops_script_and_style() {
+        let p = Profile::balanced();
+        assert!(p.drop_tags.contains(&"script"));
+        assert!(p.drop_tags.contains(&"style"));
+    }
+
+    #[test]
+    fn conservative_keeps_all_attributes() {
+        let p = Profile::conservative();
+        assert!(p.attr_allowed("data-anything"));
+        assert!(p.attr_allowed("onclick"));
+    }
+
+    #[test]
+    fn balanced_allows_aria_wildcard_but_not_arbitrary() {
+        let p = Profile::balanced();
+        assert!(p.attr_allowed("aria-label"));
+        assert!(p.attr_allowed("href"));
+        assert!(!p.attr_allowed("onclick"));
+        assert!(!p.attr_allowed("style"));
+    }
+
+    #[test]
+    fn aggressive_drops_chrome_and_classes() {
+        let p = Profile::aggressive();
+        assert!(p.drop_chrome);
+        assert_eq!(p.keep_classes, 0);
+    }
+
+    #[test]
+    fn lossless_keeps_everything() {
+        let p = Profile::lossless();
+        assert!(p.lossless);
+        assert!(!p.collapse_wrappers);
+        assert!(!p.inline_markdown);
+        assert!(p.attr_allowed("style"));
+        assert!(p.drop_tags.is_empty());
+    }
+
+    #[test]
+    fn from_name_round_trips() {
+        assert!(Profile::from_name("balanced").is_some());
+        assert!(Profile::from_name("nope").is_none());
+    }
+}
