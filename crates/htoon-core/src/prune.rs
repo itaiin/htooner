@@ -51,6 +51,12 @@ fn prune_children(dom: &mut Dom, parent: NodeId, profile: &Profile) {
                 if norm.is_empty() {
                     continue;
                 }
+                // Whitespace spanning a line break is source indentation, not
+                // a word gap. Keeping it produces stray blank lines and, worse,
+                // empty columns in tabularized rows.
+                if norm.trim().is_empty() && raw.contains('\n') {
+                    continue;
+                }
                 *dom.node_mut(id) = crate::dom::Node {
                     kind: NodeKind::Text(truncate(&norm, profile.max_text)),
                     ..dom.node(id).clone()

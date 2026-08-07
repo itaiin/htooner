@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/htoon-core"]
+members = ["crates/htoon-core", "crates/htoon-cli"]
 resolver = "3"
 
 [workspace.package]

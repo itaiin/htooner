@@ -15,12 +15,20 @@ pub fn tabularize(dom: &mut Dom, profile: &Profile) {
     visit(dom, root, profile);
 }
 
+/// Grouping runs top-down, never bottom-up.
+///
+/// A row's values are read out of its subtree, so a nested `Table` inside a row
+/// would be invisible to the outer row and its data lost. Going top-down gives
+/// the outermost run first claim: once a run collapses, its subtrees are
+/// already captured as values and are not descended into.
 fn visit(dom: &mut Dom, id: NodeId, profile: &Profile) {
-    for k in dom.children(id).to_vec() {
-        visit(dom, k, profile);
-    }
     let rebuilt = group_children(dom, id, profile);
-    dom.set_children(id, rebuilt);
+    dom.set_children(id, rebuilt.clone());
+    for k in rebuilt {
+        if !matches!(dom.node(k).kind, NodeKind::Table(_)) {
+            visit(dom, k, profile);
+        }
+    }
 }
 
 /// Partitions `parent`'s children into maximal runs of consecutive elements
@@ -247,6 +255,29 @@ mod tests {
             .filter_map(|n| n.text().map(str::to_string))
             .collect();
         assert!(texts.contains(&"after".to_string()), "got {texts:?}");
+    }
+
+    #[test]
+    fn nested_uniform_run_does_not_swallow_outer_row_values() {
+        // The three trailing spans are themselves a uniform run. If they were
+        // grouped first, the outer row would read its slots from a subtree
+        // whose values had already been folded away, losing them silently.
+        let card = "<li><a href=\"/p\">Name</a><span>9.99</span><span>4.5</span><span>In stock</span></li>";
+        let mut dom = prep(&format!("<ul>{card}{card}{card}</ul>"));
+        tabularize(&mut dom, &Profile::balanced());
+        let t = tables(&dom);
+        assert_eq!(t.len(), 1, "expected only the outer table, got {t:?}");
+        assert_eq!(t[0].row_tag, "li");
+        assert!(
+            t[0].rows[0].contains(&"9.99".to_string()),
+            "price lost: {:?}",
+            t[0].rows[0]
+        );
+        assert!(
+            t[0].rows[0].contains(&"In stock".to_string()),
+            "stock lost: {:?}",
+            t[0].rows[0]
+        );
     }
 
     #[test]

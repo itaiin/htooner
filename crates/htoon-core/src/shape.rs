@@ -82,7 +82,7 @@ fn walk(
                 let name = if is_row {
                     format!("@{k}")
                 } else {
-                    format!("{tag}@{k}")
+                    format!("{}@{k}", last_segment(tag))
                 };
                 slots.push((name, SlotKind::Attr(k.clone()), path.clone()));
             }
@@ -102,14 +102,25 @@ fn walk(
     }
 }
 
+/// The final element of a merged wrapper chain. Column names built from a full
+/// chain like `div.card__media>img.card__img` are far longer than the values
+/// they label, which defeats the point; the innermost element is what actually
+/// identifies the slot.
+fn last_segment(tag: &str) -> &str {
+    tag.rsplit('>').next().unwrap_or(tag)
+}
+
 fn owner_name(dom: &Dom, id: NodeId) -> String {
     let Some(p) = dom.node(id).parent else {
         return "_".to_string();
     };
     match &dom.node(p).kind {
         NodeKind::Element { tag, classes, .. } => {
-            let mut b = tag.clone();
-            if let Some(c) = classes.first() {
+            let mut b = last_segment(tag).to_string();
+            // A merged chain already carries its classes inside the tag string.
+            if !tag.contains('>')
+                && let Some(c) = classes.first()
+            {
                 b.push('.');
                 b.push_str(c);
             }

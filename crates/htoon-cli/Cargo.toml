@@ -1,0 +1,18 @@
+[package]
+name = "htoon-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "htoon"
+path = "src/main.rs"
+
+[dependencies]
+htoon-core = { path = "../htoon-core" }
+clap.workspace = true
+serde_json.workspace = true
+tiktoken-rs.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+serde_json.workspace = true
