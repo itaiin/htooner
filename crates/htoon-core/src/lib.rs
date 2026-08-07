@@ -1,3 +1,4 @@
+pub mod collapse;
 pub mod dom;
 pub mod parse;
 pub mod profile;
