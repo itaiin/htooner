@@ -35,9 +35,14 @@ pub fn convert(html: &str, opts: &ConvertOpts) -> String {
     collapse::collapse(&mut dom, &opts.profile);
     tabularize::tabularize(&mut dom, &opts.profile);
 
-    // Frame retention is a consequence of the fidelity mode, not an
-    // independent knob; deriving it here keeps the two from disagreeing.
+    // These follow from the fidelity mode rather than being independent knobs;
+    // deriving them here keeps them from disagreeing with the profile.
     let mut emit_opts = opts.emit.clone();
-    emit_opts.keep_frame |= opts.profile.lossless;
+    if opts.profile.lossless {
+        emit_opts.keep_frame = true;
+        // `§N` is a navigation aid for reading, not part of the decodable
+        // syntax; leaving it on would corrupt the round-trip.
+        emit_opts.anchors = emit::Anchors::None;
+    }
     emit::emit(&dom, &emit_opts)
 }

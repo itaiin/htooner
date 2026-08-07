@@ -80,9 +80,7 @@ fn parse_line(line: &str) -> Result<Line, String> {
         return Ok(Line::Text(line.to_string()));
     }
 
-    let sel_end = line
-        .find(|c: char| c == '(' || c == ' ')
-        .unwrap_or(line.len());
+    let sel_end = line.find(['(', ' ']).unwrap_or(line.len());
     let sel = &line[..sel_end];
     let (tag, id, classes) = split_selector(sel);
 
@@ -141,7 +139,11 @@ fn split_selector(sel: &str) -> (String, Option<String>, Vec<String>) {
     let mut cur = String::new();
     let mut mode = 0u8; // 0 tag, 1 id, 2 class
 
-    let flush = |mode: u8, cur: &mut String, tag: &mut String, id: &mut Option<String>, classes: &mut Vec<String>| {
+    let flush = |mode: u8,
+                 cur: &mut String,
+                 tag: &mut String,
+                 id: &mut Option<String>,
+                 classes: &mut Vec<String>| {
         if cur.is_empty() {
             return;
         }
@@ -239,7 +241,9 @@ fn text_body(s: &str, raw: bool) -> String {
     if raw {
         t
     } else {
-        t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+        t.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
     }
 }
 
@@ -279,7 +283,9 @@ mod tests {
 
     #[test]
     fn round_trips_nested_elements() {
-        assert_roundtrip("<html><body><div id=\"a\" class=\"b c\"><p>hello</p></div></body></html>");
+        assert_roundtrip(
+            "<html><body><div id=\"a\" class=\"b c\"><p>hello</p></div></body></html>",
+        );
     }
 
     #[test]

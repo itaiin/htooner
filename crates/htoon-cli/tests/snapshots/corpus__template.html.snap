@@ -1,0 +1,12 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+title {{ page.title }} §5
+main#main §8
+  h1 {{ page.heading }} §9
+  p.lede {{ page.lede }} §10
+  form(method=post action=/subscribe) §11
+    label(for=email) Email
+    input#email(type=email name=email placeholder=you@example.com required) §13
+    button(type=submit) Subscribe

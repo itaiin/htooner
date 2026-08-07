@@ -1,0 +1,45 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+meta(name=description content="Browse the full Northwind housewares catalogue.") §6
+title Catalogue — Northwind Housewares §7
+body.page.page--catalogue §26
+  header.site-header>div.site-header__inner.container §27
+    a.site-logo(href=/) Northwind
+    nav.site-nav(aria-label=Primary)
+      a[4]{_,@href}: §31
+        Home,/
+        Products,/products
+        About,/about
+        Support,/support
+  main#catalogue.main.main--grid>div.container.container--wide §38
+    h1.page-title Housewares
+    p.page-intro Everything for the kitchen and the desk. Free shipping over **$50**, and returns are handled at [our returns centre](/returns).
+    ul.product-grid.grid
+      li.product-card.card--grid>div.product-card__inner.layout-stack[24]{img.product-card__img.lazyload@alt,img.product-card__img.lazyload@src,a.product-card__title,a@href,span.product-card__price,span.product-card__rating,span.product-card__stock}: §43
+        Aurora Desk Lamp,/img/p0.jpg,Aurora Desk Lamp,/products/0,"86.49","3.9",Backorder
+        Basalt Mug,/img/p1.jpg,Basalt Mug,/products/1,"16.00","4.8",In stock
+        Cobalt Notebook,/img/p2.jpg,Cobalt Notebook,/products/2,"97.00","4.8",In stock
+        Drift Backpack,/img/p3.jpg,Drift Backpack,/products/3,"13.00","3.9",Low stock
+        Ember Kettle,/img/p4.jpg,Ember Kettle,/products/4,"21.49","4.2",Backorder
+        Fjord Chair,/img/p5.jpg,Fjord Chair,/products/5,"112.00","4.8",In stock
+        Glacier Bottle,/img/p6.jpg,Glacier Bottle,/products/6,"61.00","4.8",Backorder
+        Harbor Wallet,/img/p7.jpg,Harbor Wallet,/products/7,"105.00","4.5",In stock
+        Indigo Blanket,/img/p8.jpg,Indigo Blanket,/products/8,"146.49","4.7",Low stock
+        Juniper Candle,/img/p9.jpg,Juniper Candle,/products/9,"40.00","4.8",Low stock
+        Kelp Cutting Board,/img/p10.jpg,Kelp Cutting Board,/products/10,"147.49","4.2",Backorder
+        Lumen Speaker,/img/p11.jpg,Lumen Speaker,/products/11,"150.49","4.7",In stock
+        Meridian Watch,/img/p12.jpg,Meridian Watch,/products/12,"144.00","4.8",In stock
+        Nimbus Pillow,/img/p13.jpg,Nimbus Pillow,/products/13,"162.49","3.9",Backorder
+        Onyx Pen Set,/img/p14.jpg,Onyx Pen Set,/products/14,"140.99","4.7",Low stock
+        Quarry Planter,/img/p15.jpg,Quarry Planter,/products/15,"153.99","4.7",Low stock
+        Ridge Tumbler,/img/p16.jpg,Ridge Tumbler,/products/16,"67.49","4.5",In stock
+        Slate Coaster,/img/p17.jpg,Slate Coaster,/products/17,"151.95","4.8",Low stock
+        Tundra Gloves,/img/p18.jpg,Tundra Gloves,/products/18,"91.99","4.7",Backorder
+        Umber Apron,/img/p19.jpg,Umber Apron,/products/19,"22.00","4.8",Low stock
+        Verdant Vase,/img/p20.jpg,Verdant Vase,/products/20,"46.95","4.5",Low stock
+        Willow Basket,/img/p21.jpg,Willow Basket,/products/21,"111.00","4.2",Backorder
+        Xenon Torch,/img/p22.jpg,Xenon Torch,/products/22,"150.95","4.7",Backorder
+        Yarrow Soap,/img/p23.jpg,Yarrow Soap,/products/23,"93.99","4.8",Low stock
+  footer.site-footer>div.site-footer__inner.container>p.copyright © 2026 Northwind Housewares §358

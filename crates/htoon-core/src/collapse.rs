@@ -291,6 +291,10 @@ mod tests {
         let mut dom = prep("<nav><a href=\"/\">Home</a><a href=\"/d\">Docs</a></nav>");
         collapse(&mut dom, &Profile::balanced());
         let s = sels(&dom);
-        assert_eq!(s.iter().filter(|x| x.ends_with('a')).count(), 2, "got {s:?}");
+        assert_eq!(
+            s.iter().filter(|x| x.ends_with('a')).count(),
+            2,
+            "got {s:?}"
+        );
     }
 }

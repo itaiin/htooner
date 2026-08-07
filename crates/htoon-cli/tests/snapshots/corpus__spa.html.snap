@@ -1,0 +1,27 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+title Board §2
+div#root>div.app-shell>div.app-shell__inner>div.layout>div.layout__main>div.board §4
+  div.board__header>h1.board__title Sprint Board §4
+  div.board__body §4
+    div[18]{span.item-name,span.item-status,span.item-owner,@data-testid}: §4
+      Task 0,open,bo,row-0
+      Task 1,open,ada,row-1
+      Task 2,open,ada,row-2
+      Task 3,done,dee,row-3
+      Task 4,open,bo,row-4
+      Task 5,done,bo,row-5
+      Task 6,blocked,bo,row-6
+      Task 7,done,dee,row-7
+      Task 8,open,dee,row-8
+      Task 9,done,bo,row-9
+      Task 10,open,cy,row-10
+      Task 11,blocked,cy,row-11
+      Task 12,open,bo,row-12
+      Task 13,open,dee,row-13
+      Task 14,blocked,ada,row-14
+      Task 15,open,bo,row-15
+      Task 16,open,dee,row-16
+      Task 17,done,ada,row-17

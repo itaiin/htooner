@@ -1,0 +1,26 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+meta(name=description content="htoon documentation: install, profiles, anchors and round-tripping.") §3
+title htoon — Documentation §4
+body.docs §8
+  div.doc-layout.container §9
+    aside.doc-sidebar>nav.toc(aria-label="Table of contents")
+      ul.toc__list
+        li.toc__item>a.toc__link[6]{_,@href}: §10
+          Installation,"#0"
+          Quick start,"#1"
+          Profiles,"#2"
+          Anchors,"#3"
+          Round-tripping,"#4"
+          Limitations,"#5"
+    main#content.doc-main §11
+      h1.doc-title Documentation
+      section[6|]{h2.doc-section__title|p.doc-section__body}: §11
+        Installation|Install with `cargo install htoon`. The binary is self-contained and has no runtime dependencies beyond a working TLS trust store, which it uses only for `htoon fetch`.
+        Quick start|Point `htoon convert` at any HTML file. By default it uses the **balanced** profile, which drops scripts and styles, collapses wrapper chains, and folds repeated siblings into tabular blocks.
+        Profiles|Three profiles ship in the box. *Conservative* only removes scripts and styles. *Balanced* is the default. *Aggressive* additionally drops page chrome such as navigation and footers, and is best suited to article extraction.
+        Anchors|Because the lossy view cannot be edited directly, htoon emits source-line anchors at landmark elements. Use them to re-read the original file at a narrow line range when you need to make a change.
+        Round-tripping|"The `--lossless` flag preserves every element and attribute and produces output that [htoon decode](/docs/decode) turns back into equivalent HTML. Round-trip fidelity is defined as normalised DOM equivalence rather than byte equality."
+        Limitations|htoon does not execute JavaScript. A page whose content is rendered client-side will transcode to its server-delivered shell. Fetch the rendered DOM yourself if you need it.

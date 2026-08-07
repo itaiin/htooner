@@ -4,7 +4,11 @@
 /// Content-Type is absent or when inspecting captured command output, where
 /// there is no header to trust.
 pub fn looks_like_html(s: &str) -> bool {
-    let head: String = s.chars().take(1024).collect::<String>().to_ascii_lowercase();
+    let head: String = s
+        .chars()
+        .take(1024)
+        .collect::<String>()
+        .to_ascii_lowercase();
     head.contains("<!doctype html") || head.contains("<html") || head.contains("<body")
 }
 

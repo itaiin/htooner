@@ -17,4 +17,5 @@ htoon-mcp = { path = "../htoon-mcp" }
 
 [dev-dependencies]
 insta.workspace = true
+htoon-core = { path = "../htoon-core" }
 serde_json.workspace = true

@@ -163,7 +163,11 @@ fn normalize_ws(s: &str) -> String {
     let trail = s.ends_with(char::is_whitespace);
     let core = s.split_whitespace().collect::<Vec<_>>().join(" ");
     if core.is_empty() {
-        return if s.is_empty() { String::new() } else { " ".into() };
+        return if s.is_empty() {
+            String::new()
+        } else {
+            " ".into()
+        };
     }
     let mut out = String::new();
     if lead {
@@ -332,6 +336,10 @@ mod tests {
         let tags = render_tags(&dom);
         assert!(tags.contains(&"title".to_string()), "got {tags:?}");
         assert!(!tags.contains(&"link".to_string()), "got {tags:?}");
-        assert_eq!(tags.iter().filter(|t| *t == "meta").count(), 1, "got {tags:?}");
+        assert_eq!(
+            tags.iter().filter(|t| *t == "meta").count(),
+            1,
+            "got {tags:?}"
+        );
     }
 }

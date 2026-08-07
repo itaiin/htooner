@@ -124,7 +124,9 @@ impl Dom {
 
     /// Iterates the nodes currently reachable from the root, in document order.
     pub fn nodes(&self) -> impl Iterator<Item = &Node> {
-        self.reachable_ids().into_iter().map(move |id| self.node(id))
+        self.reachable_ids()
+            .into_iter()
+            .map(move |id| self.node(id))
     }
 
     /// Reachable node ids in document order, root first.
@@ -183,8 +185,7 @@ impl Dom {
                 ats.sort();
                 if !ats.is_empty() {
                     out.push('[');
-                    let parts: Vec<String> =
-                        ats.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                    let parts: Vec<String> = ats.iter().map(|(k, v)| format!("{k}={v}")).collect();
                     out.push_str(&parts.join(","));
                     out.push(']');
                 }

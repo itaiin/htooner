@@ -65,7 +65,11 @@ fn group_children(dom: &mut Dom, parent: NodeId, profile: &Profile) -> Vec<NodeI
 
 fn build_table(dom: &mut Dom, parent: NodeId, run: &[NodeId], shape: &Shape) -> NodeId {
     let row_tag = dom.node(run[0]).tag().unwrap_or_default().to_string();
-    let columns: Vec<String> = shape.slots.iter().map(|s| s.name.clone()).collect();
+    let positional: Vec<String> = shape.slots.iter().map(|s| s.name.clone()).collect();
+    // A real `<thead>` names the columns far better than `td.td2` ever could.
+    let columns = header_names(dom, parent)
+        .filter(|h| h.len() == positional.len())
+        .unwrap_or(positional);
     let rows: Vec<Vec<String>> = run
         .iter()
         .map(|&r| shape.slots.iter().map(|s| slot_value(dom, r, s)).collect())
@@ -80,6 +84,57 @@ fn build_table(dom: &mut Dom, parent: NodeId, run: &[NodeId], shape: &Shape) -> 
     // `push` appends to the parent's child list, but `group_children` rebuilds
     // that list wholesale afterwards, so the transient append is discarded.
     dom.push(NodeKind::Table(group), line, Some(parent))
+}
+
+/// Column names taken from the enclosing table's header row.
+///
+/// Passes run top-down and siblings in order, so by the time a `<tbody>` is
+/// grouped its `<thead>` has already collapsed into a one-column `th` table
+/// holding exactly the header labels.
+fn header_names(dom: &Dom, parent: NodeId) -> Option<Vec<String>> {
+    let table = enclosing_table(dom, parent)?;
+    let names = find_header_row(dom, table)?;
+    if names.len() < 2 || names.iter().any(|n| n.is_empty()) {
+        return None;
+    }
+    Some(names.iter().map(|n| sanitize_column(n)).collect())
+}
+
+fn enclosing_table(dom: &Dom, mut id: NodeId) -> Option<NodeId> {
+    loop {
+        let n = dom.node(id);
+        // The tag may be a merged selector chain, so match its last segment.
+        if let Some(tag) = n.tag() {
+            let last = tag.rsplit('>').next().unwrap_or(tag);
+            if last.split(['#', '.']).next() == Some("table") {
+                return Some(id);
+            }
+        }
+        id = n.parent?;
+    }
+}
+
+fn find_header_row(dom: &Dom, id: NodeId) -> Option<Vec<String>> {
+    if let NodeKind::Table(tg) = &dom.node(id).kind {
+        if tg.row_tag == "th" && tg.columns.len() == 1 {
+            return Some(tg.rows.iter().filter_map(|r| r.first().cloned()).collect());
+        }
+        return None;
+    }
+    dom.children(id)
+        .iter()
+        .find_map(|&c| find_header_row(dom, c))
+}
+
+/// Column names are joined with the block's delimiter and live inside `{...}`,
+/// so anything that would collide with the framing is replaced.
+fn sanitize_column(s: &str) -> String {
+    s.chars()
+        .map(|c| match c {
+            ',' | '|' | '\t' | '{' | '}' | ':' | ' ' => '_',
+            c => c,
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -198,6 +253,51 @@ mod tests {
         assert_eq!(t.len(), 1, "got {t:?}");
         assert_eq!(t[0].row_tag, "tr");
         assert_eq!(t[0].rows.len(), 3);
+    }
+
+    #[test]
+    fn names_table_columns_from_the_header_row() {
+        let html = "<table><thead><tr><th>Region</th><th>Q1</th><th>Head count</th></tr></thead>\
+            <tbody>\
+            <tr><td>EMEA</td><td>120</td><td>12</td></tr>\
+            <tr><td>APAC</td><td>88</td><td>9</td></tr>\
+            <tr><td>AMER</td><td>210</td><td>31</td></tr>\
+            </tbody></table>";
+        let mut dom = prep(html);
+        tabularize(&mut dom, &Profile::balanced());
+        let body = tables(&dom)
+            .into_iter()
+            .find(|t| t.row_tag == "tr")
+            .expect("a tr table");
+        assert_eq!(
+            body.columns,
+            vec![
+                "Region".to_string(),
+                "Q1".to_string(),
+                "Head_count".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn falls_back_to_positional_names_when_header_width_disagrees() {
+        let html = "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody>\
+            <tr><td>1</td><td>2</td><td>3</td></tr>\
+            <tr><td>4</td><td>5</td><td>6</td></tr>\
+            <tr><td>7</td><td>8</td><td>9</td></tr>\
+            </tbody></table>";
+        let mut dom = prep(html);
+        tabularize(&mut dom, &Profile::balanced());
+        let body = tables(&dom)
+            .into_iter()
+            .find(|t| t.row_tag == "tr")
+            .expect("a tr table");
+        assert_eq!(body.columns.len(), 3);
+        assert!(
+            body.columns.iter().all(|c| c.starts_with("td")),
+            "expected positional names, got {:?}",
+            body.columns
+        );
     }
 
     #[test]

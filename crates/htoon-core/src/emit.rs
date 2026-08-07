@@ -83,7 +83,15 @@ fn emit_node(dom: &Dom, id: NodeId, depth: usize, opts: &EmitOpts, out: &mut Str
             if !attrs.is_empty() {
                 let parts: Vec<String> = attrs
                     .iter()
-                    .map(|(k, v)| format!("{k}={}", attr_value(v)))
+                    // Boolean attributes carry an empty value; writing them
+                    // bare matches HTML and reads better than `required=""`.
+                    .map(|(k, v)| {
+                        if v.is_empty() {
+                            k.clone()
+                        } else {
+                            format!("{k}={}", attr_value(v))
+                        }
+                    })
                     .collect();
                 line.push('(');
                 line.push_str(&parts.join(" "));

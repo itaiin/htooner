@@ -73,7 +73,11 @@ fn no_legend_suppresses_the_header() {
         .output()
         .unwrap();
     let s = String::from_utf8_lossy(&out.stdout);
-    assert!(!s.starts_with("# htoon"), "got:\n{}", &s[..200.min(s.len())]);
+    assert!(
+        !s.starts_with("# htoon"),
+        "got:\n{}",
+        &s[..200.min(s.len())]
+    );
 }
 
 #[test]

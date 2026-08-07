@@ -1,0 +1,34 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+title FY26 Regional Results §2
+meta(name=description content="Quarterly revenue by region for fiscal year 2026.") §3
+main#report §5
+  h1 FY26 Regional Results §5
+  p.note All figures in **thousands of USD**. Pipeline is weighted. §6
+  table.data-table §7
+    thead>tr.head-row
+      th[8]{_}: §7
+        Region
+        Q1
+        Q2
+        Q3
+        Q4
+        YoY
+        Head-count
+        Pipeline
+    tbody
+      tr[12]{Region,Q1,Q2,Q3,Q4,YoY,Head-count,Pipeline}: §7
+        EMEA,"271","278","271","300",36%,"162","294"
+        APAC,"134","302","283","135","-12%","126","410"
+        AMER,"112","86","315","61",20%,"113","563"
+        LATAM,"120","47","310","72","-15%","21","294"
+        MEA,"163","55","277","207",10%,"163","962"
+        ANZ,"140","305","159","190",13%,"13","778"
+        NORDIC,"83","274","182","248",17%,"227","185"
+        DACH,"170","201","157","302",0%,"19","171"
+        BENELUX,"95","245","95","188",6%,"29","117"
+        IBERIA,"40","149","147","66",12%,"108","825"
+        CEE,"243","254","77","141",31%,"184","376"
+        UKI,"212","84","199","210","-18%","116","876"

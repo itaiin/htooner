@@ -39,7 +39,13 @@ impl Server {
     pub fn handle_rpc(&self, input: &str) -> Option<String> {
         let req: Value = match serde_json::from_str(input) {
             Ok(v) => v,
-            Err(e) => return Some(error_response(Value::Null, -32700, &format!("parse error: {e}"))),
+            Err(e) => {
+                return Some(error_response(
+                    Value::Null,
+                    -32700,
+                    &format!("parse error: {e}"),
+                ));
+            }
         };
         let id = req.get("id").cloned().unwrap_or(Value::Null);
         let method = req.get("method").and_then(Value::as_str).unwrap_or("");
@@ -268,7 +274,10 @@ mod tests {
 
     #[test]
     fn unknown_profile_is_an_error() {
-        let resp = call("html_convert", json!({"html": "<p>x</p>", "profile": "nope"}));
+        let resp = call(
+            "html_convert",
+            json!({"html": "<p>x</p>", "profile": "nope"}),
+        );
         assert!(resp["error"].is_object(), "got {resp}");
     }
 

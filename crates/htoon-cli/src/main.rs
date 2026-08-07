@@ -73,8 +73,50 @@ fn run(cli: &Cli) -> Result<String, String> {
         }
         // Handled above, before any fallible step.
         Cmd::Hook { .. } => Ok("{}".to_string()),
-        Cmd::Bench { .. } => Err("not implemented yet".to_string()),
+        Cmd::Bench { dir } => bench(dir, cli),
     }
+}
+
+/// Converts every `.html` file in a directory and reports the savings table.
+fn bench(dir: &str, cli: &Cli) -> Result<String, String> {
+    let opts = cli.build_opts()?;
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .map_err(|e| format!("cannot read {dir}: {e}"))?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "html"))
+        .collect();
+    files.sort();
+    if files.is_empty() {
+        return Err(format!("no .html files in {dir}"));
+    }
+
+    let mut out = format!(
+        "{:<16} {:>9} {:>9} {:>8}\n",
+        "fixture", "in", "out", "saved"
+    );
+    let (mut total_in, mut total_out) = (0usize, 0usize);
+    for path in &files {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let html = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let converted = convert(&html, &opts);
+        let (a, b) = match (count_tokens(&html), count_tokens(&converted)) {
+            (Ok(a), Ok(b)) => (a, b),
+            _ => (html.len(), converted.len()),
+        };
+        total_in += a;
+        total_out += b;
+        out.push_str(&format!(
+            "{name:<16} {a:>9} {b:>9} {:>7.1}%\n",
+            100.0 * (1.0 - b as f64 / a.max(1) as f64)
+        ));
+    }
+    out.push_str(&format!(
+        "{:<16} {total_in:>9} {total_out:>9} {:>7.1}%\n",
+        "TOTAL",
+        100.0 * (1.0 - total_out as f64 / total_in.max(1) as f64)
+    ));
+    Ok(out)
 }
 
 fn read_file(path: &str) -> Result<String, String> {

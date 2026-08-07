@@ -1,0 +1,102 @@
+{
+  "docs.html": [
+    {
+      "q": "How do you install htoon?",
+      "answer_substring": "cargo install htoon"
+    },
+    {
+      "q": "Which profile drops navigation and footers?",
+      "answer_substring": "drops page chrome"
+    },
+    {
+      "q": "Where does the round-tripping section link to?",
+      "answer_substring": "/docs/decode"
+    },
+    {
+      "q": "Does htoon execute JavaScript?",
+      "answer_substring": "does not execute JavaScript"
+    }
+  ],
+  "search.html": [
+    {
+      "q": "What does the third result link to?",
+      "answer_substring": "https://example.com/token-budgets"
+    },
+    {
+      "q": "How many results are there?",
+      "answer_substring": "About 10 results"
+    },
+    {
+      "q": "What is the snippet for the TOON result?",
+      "answer_substring": "uniform tabular data"
+    },
+    {
+      "q": "How old is the last result?",
+      "answer_substring": "1w ago"
+    }
+  ],
+  "table.html": [
+    {
+      "q": "What is EMEA's Q1 figure?",
+      "answer_substring": "271"
+    },
+    {
+      "q": "What is EMEA's Q4 figure?",
+      "answer_substring": "300"
+    },
+    {
+      "q": "What is the last region listed?",
+      "answer_substring": "UKI"
+    },
+    {
+      "q": "What units are the figures in?",
+      "answer_substring": "thousands of USD"
+    }
+  ],
+  "spa.html": [
+    {
+      "q": "What is the board titled?",
+      "answer_substring": "Sprint Board"
+    },
+    {
+      "q": "Is there a row for task 7?",
+      "answer_substring": "Task 7"
+    },
+    {
+      "q": "What test id does the first row carry?",
+      "answer_substring": "row-0"
+    }
+  ],
+  "template.html": [
+    {
+      "q": "Where does the form post to?",
+      "answer_substring": "/subscribe"
+    },
+    {
+      "q": "What is the email placeholder?",
+      "answer_substring": "you@example.com"
+    },
+    {
+      "q": "What is the email field named?",
+      "answer_substring": "email"
+    }
+  ],
+  "listing.html": [
+    {
+      "q": "What is the price of the fourth product?",
+      "answer_substring": "13.00"
+    },
+    {
+      "q": "What is the fourth product called?",
+      "answer_substring": "Drift Backpack"
+    },
+    {
+      "q": "Where does the Support nav link go?",
+      "answer_substring": "/support"
+    },
+    {
+      "q": "What is the page description?",
+      "answer_substring": "Northwind housewares catalogue"
+    }
+  ]
+}

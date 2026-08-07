@@ -1,0 +1,29 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+title Search — rust agents §2
+meta(name=description content="Search results for rust agents.") §3
+header.hdr>form.searchbox(action=/search) §6
+  input(type=search name=q value="rust agents" placeholder=Search) §6
+  button(type=submit) Go §6
+main#results §7
+  p.result-count About 10 results §7
+  ol.result-list §7
+    li.result.js-result>div.result__inner[10|]{a.result__link|a.result__link@href|cite.result__cite|p.result__snippet|span.result__time}: §7
+      Rust ownership explained|"https://example.com/rust-ownership"|"https://example.com/rust-ownership"|A practical walkthrough of moves, borrows and lifetimes with worked examples.|2m ago
+      Understanding html5ever|"https://example.com/html5ever"|"https://example.com/html5ever"|How the spec-compliant tokeniser and tree builder fit together.|1h ago
+      Token budgets for agents|"https://example.com/token-budgets"|"https://example.com/token-budgets"|Measuring and controlling context consumption in long-running agents.|3h ago
+      TOON format overview|"https://example.com/toon"|"https://example.com/toon"|A compact serialisation aimed at uniform tabular data.|5h ago
+      Pug template syntax|"https://example.com/pug"|"https://example.com/pug"|Indentation-based HTML authoring and why it is so terse.|1d ago
+      Arena allocation in Rust|"https://example.com/arena"|"https://example.com/arena"|Index-based graphs that sidestep borrow-checker friction.|2d ago
+      Writing MCP servers|"https://example.com/mcp"|"https://example.com/mcp"|The three JSON-RPC methods you actually need.|3d ago
+      Whitespace in HTML|"https://example.com/whitespace"|"https://example.com/whitespace"|When a newline is a word gap and when it is indentation.|4d ago
+      Snapshot testing|"https://example.com/snapshots"|"https://example.com/snapshots"|Keeping generated output honest as code changes.|6d ago
+      Shape hashing trees|"https://example.com/shapes"|"https://example.com/shapes"|Detecting structural repetition without comparing values.|1w ago
+  nav.pager(aria-label=Pagination) §8
+    a[4]{_,@href}: §8
+      "1",?p=1
+      "2",?p=2
+      "3",?p=3
+      "4",?p=4

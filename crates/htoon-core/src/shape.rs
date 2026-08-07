@@ -58,7 +58,10 @@ fn walk(
     let n = dom.node(id);
     match &n.kind {
         NodeKind::Element {
-            tag, classes, attrs, ..
+            tag,
+            classes,
+            attrs,
+            ..
         } => {
             sig.push_str(&format!("({depth}:{tag}"));
             let _ = classes;
@@ -137,11 +140,7 @@ fn name_slots(raw: Vec<(String, SlotKind, Vec<usize>)>) -> Vec<Slot> {
     for (name, kind, path) in raw {
         let n = counts.entry(name.clone()).or_insert(0);
         *n += 1;
-        let final_name = if *n == 1 {
-            name
-        } else {
-            format!("{name}{n}")
-        };
+        let final_name = if *n == 1 { name } else { format!("{name}{n}") };
         out.push(Slot {
             name: final_name,
             kind,

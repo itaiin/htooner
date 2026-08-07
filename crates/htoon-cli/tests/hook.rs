@@ -144,7 +144,11 @@ fn passes_through_when_conversion_would_not_shrink() {
     // tabularize, so htoon only adds its legend. The original must win.
     let prose = "word ".repeat(500);
     assert!(prose.len() > 2048, "must clear the size gate");
-    let p = payload("Read", serde_json::json!({"file_path": "/x/a.html"}), &prose);
+    let p = payload(
+        "Read",
+        serde_json::json!({"file_path": "/x/a.html"}),
+        &prose,
+    );
     assert_eq!(run_hook(&p).trim(), "{}");
 }
 
@@ -199,5 +203,8 @@ fn install_prints_a_valid_settings_snippet() {
     assert!(out.status.success());
     let s = String::from_utf8_lossy(&out.stdout);
     let v: serde_json::Value = serde_json::from_str(&s).expect("snippet must be valid JSON");
-    assert_eq!(v["hooks"]["PostToolUse"][0]["hooks"][0]["command"], "htoon hook");
+    assert_eq!(
+        v["hooks"]["PostToolUse"][0]["hooks"][0]["command"],
+        "htoon hook"
+    );
 }

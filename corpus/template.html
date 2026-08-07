@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ page.title }}</title>
+</head>
+<body>
+  <main id="main">
+    <h1>{{ page.heading }}</h1>
+    <p class="lede">{{ page.lede }}</p>
+    <form method="post" action="/subscribe">
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" placeholder="you@example.com" required>
+      <button type="submit">Subscribe</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -26,6 +26,20 @@ const SEMANTIC_ATTRS: &[&str] = &[
     "value",
     "placeholder",
     "data-testid",
+    // Form semantics. Where a form submits and how is exactly the kind of
+    // thing an agent reads a page to find out.
+    "action",
+    "method",
+    "for",
+    "target",
+    "rel",
+    "title",
+    "required",
+    "checked",
+    "selected",
+    "disabled",
+    "colspan",
+    "rowspan",
     // Carries the payload of `<meta name=description>`, which survives head
     // reduction and is often the best one-line summary of a page.
     "content",
