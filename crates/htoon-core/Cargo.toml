@@ -1,0 +1,11 @@
+[package]
+name = "htoon-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+html5ever.workspace = true
+markup5ever_rcdom.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
