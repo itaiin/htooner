@@ -8,6 +8,7 @@
 //! ```
 
 pub mod collapse;
+pub mod decode;
 pub mod dom;
 pub mod emit;
 pub mod parse;
@@ -33,5 +34,10 @@ pub fn convert(html: &str, opts: &ConvertOpts) -> String {
     prune::prune(&mut dom, &opts.profile);
     collapse::collapse(&mut dom, &opts.profile);
     tabularize::tabularize(&mut dom, &opts.profile);
-    emit::emit(&dom, &opts.emit)
+
+    // Frame retention is a consequence of the fidelity mode, not an
+    // independent knob; deriving it here keeps the two from disagreeing.
+    let mut emit_opts = opts.emit.clone();
+    emit_opts.keep_frame |= opts.profile.lossless;
+    emit::emit(&dom, &emit_opts)
 }

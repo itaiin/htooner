@@ -6,11 +6,32 @@ use crate::profile::Profile;
 use crate::tags;
 
 pub fn prune(dom: &mut Dom, profile: &Profile) {
+    let root = dom.root();
     if profile.lossless {
+        // Lossless fidelity is defined as normalized-DOM equivalence, which
+        // does not preserve insignificant whitespace. Dropping source
+        // indentation keeps lossless output from being *larger* than the
+        // input, without weakening the round-trip guarantee.
+        strip_format_whitespace(dom, root);
         return;
     }
-    let root = dom.root();
     prune_children(dom, root, profile);
+}
+
+fn strip_format_whitespace(dom: &mut Dom, parent: NodeId) {
+    let kept: Vec<NodeId> = dom
+        .children(parent)
+        .to_vec()
+        .into_iter()
+        .filter(|&id| match &dom.node(id).kind {
+            NodeKind::Text(t) => !(t.trim().is_empty() && t.contains('\n')),
+            _ => true,
+        })
+        .collect();
+    dom.set_children(parent, kept.clone());
+    for id in kept {
+        strip_format_whitespace(dom, id);
+    }
 }
 
 /// Rewrites `parent`'s child list, recursing first so a parent sees its

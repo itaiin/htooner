@@ -17,6 +17,11 @@ pub struct EmitOpts {
     pub anchors: Anchors,
     pub legend: bool,
     pub indent: usize,
+    /// Emit `html`/`head`/`body` as real lines instead of transparently
+    /// descending through them. Costs a level of indentation everywhere, so it
+    /// is on only for lossless output, where their attributes must survive.
+    /// [`crate::convert`] sets this from the profile.
+    pub keep_frame: bool,
 }
 
 impl Default for EmitOpts {
@@ -25,6 +30,7 @@ impl Default for EmitOpts {
             anchors: Anchors::Landmarks,
             legend: true,
             indent: 2,
+            keep_frame: false,
         }
     }
 }
@@ -32,7 +38,7 @@ impl Default for EmitOpts {
 pub const LEGEND: &str = "\
 # htoon v1 — indented HTML. `tag#id.class(attr=val) text`; `>` is a single-child chain.
 # `tag[N]{cols}:` is N repeated siblings as TOON rows; `_` is element text, `@a` attribute a.
-# `§N` marks the source line. Values follow TOON quoting.";
+# `| ` prefixes a bare text line. `§N` marks the source line. Values follow TOON quoting.";
 
 /// The document frame carries no information; its children are emitted in its
 /// place so output starts at the real content.
@@ -53,7 +59,19 @@ pub fn emit(dom: &Dom, opts: &EmitOpts) -> String {
 fn emit_node(dom: &Dom, id: NodeId, depth: usize, opts: &EmitOpts, out: &mut String) {
     let n = dom.node(id);
     match &n.kind {
-        NodeKind::Element { tag, .. } if is_frame(tag) => {
+        // A bare frame element carries nothing; descend through it so output
+        // starts at real content. One carrying attributes is emitted normally.
+        NodeKind::Element {
+            tag,
+            id: eid,
+            classes,
+            attrs,
+        } if is_frame(tag)
+            && !opts.keep_frame
+            && eid.is_none()
+            && classes.is_empty()
+            && attrs.is_empty() =>
+        {
             for &c in dom.children(id) {
                 emit_node(dom, c, depth, opts, out);
             }
@@ -80,7 +98,7 @@ fn emit_node(dom: &Dom, id: NodeId, depth: usize, opts: &EmitOpts, out: &mut Str
             };
             if let Some(t) = &inline_text {
                 line.push(' ');
-                line.push_str(t);
+                line.push_str(&escape_line(t));
             }
             if should_anchor(dom, id, depth, opts) {
                 line.push_str(&format!(" §{}", n.line));
@@ -95,8 +113,11 @@ fn emit_node(dom: &Dom, id: NodeId, depth: usize, opts: &EmitOpts, out: &mut Str
             }
         }
         NodeKind::Text(t) => {
+            // A standalone text line has to be distinguishable from an element
+            // line: without the marker, `Revenue grew` reads as an element
+            // named `Revenue` with the text `grew`.
             let pad = " ".repeat(depth * opts.indent);
-            out.push_str(&format!("{pad}{t}\n"));
+            out.push_str(&format!("{pad}| {}\n", escape_line(t)));
         }
         NodeKind::Table(tg) => emit_table(tg, depth, opts, out),
         NodeKind::Document => {
@@ -135,6 +156,43 @@ fn is_frame(tag: &str) -> bool {
     FRAME.contains(&tag)
 }
 
+/// htoon is line-oriented, so a text node spanning several lines — a `<script>`
+/// or `<style>` body, most often — must be folded onto one.
+pub fn escape_line(s: &str) -> String {
+    if !s.contains('\\') && !s.contains('\n') && !s.contains('\r') {
+        return s.to_string();
+    }
+    s.replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+}
+
+/// Inverse of [`escape_line`].
+pub fn unescape_line(s: &str) -> String {
+    if !s.contains('\\') {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some('\\') => out.push('\\'),
+            Some(other) => {
+                out.push('\\');
+                out.push(other);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
 /// Attribute values are space-separated inside the paren group, so anything
 /// containing a space or a closing paren has to be quoted.
 fn attr_value(v: &str) -> String {
@@ -170,6 +228,7 @@ mod tests {
                     anchors: Anchors::None,
                     legend: false,
                     indent: 2,
+                    keep_frame: false,
                 },
             },
         )
@@ -240,6 +299,7 @@ mod tests {
                     anchors: Anchors::Landmarks,
                     legend: false,
                     indent: 2,
+                    keep_frame: false,
                 },
             },
         );
@@ -256,6 +316,7 @@ mod tests {
                     anchors: Anchors::None,
                     legend: true,
                     indent: 2,
+                    keep_frame: false,
                 },
             },
         );

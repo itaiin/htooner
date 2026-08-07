@@ -117,6 +117,8 @@ impl Cli {
                 anchors,
                 legend: !self.no_legend,
                 indent: 2,
+                // `convert` turns this on for the lossless profile.
+                keep_frame: false,
             },
         })
     }

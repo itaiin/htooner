@@ -45,9 +45,11 @@ fn run(cli: &Cli) -> Result<String, String> {
                 Ok(got.body)
             }
         }
-        Cmd::Decode { .. } | Cmd::Bench { .. } | Cmd::Hook { .. } | Cmd::Mcp => {
-            Err("not implemented yet".to_string())
+        Cmd::Decode { path } => {
+            let text = read_file(path)?;
+            htoon_core::decode::decode(&text)
         }
+        Cmd::Bench { .. } | Cmd::Hook { .. } | Cmd::Mcp => Err("not implemented yet".to_string()),
     }
 }
 

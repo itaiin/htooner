@@ -36,3 +36,10 @@ pub fn is_void(tag: &str) -> bool {
 pub fn is_chrome(tag: &str) -> bool {
     CHROME.contains(&tag)
 }
+
+/// Elements whose content is raw text rather than markup. Their bodies must
+/// not be HTML-escaped when re-emitting, or `a > b` inside a stylesheet turns
+/// into `a &gt; b`.
+pub fn is_raw_text(tag: &str) -> bool {
+    matches!(tag, "script" | "style")
+}
