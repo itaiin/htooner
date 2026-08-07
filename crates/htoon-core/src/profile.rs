@@ -26,6 +26,9 @@ const SEMANTIC_ATTRS: &[&str] = &[
     "value",
     "placeholder",
     "data-testid",
+    // Carries the payload of `<meta name=description>`, which survives head
+    // reduction and is often the best one-line summary of a page.
+    "content",
 ];
 
 impl Profile {
