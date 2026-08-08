@@ -1,0 +1,53 @@
+name: Live benchmark
+
+# Fetches the fifteen real pages pinned in corpus/live-pages.json and checks
+# them against their savings floors, title/link survival and <pre> alignment.
+#
+# Deliberately NOT run per-PR. It takes about 80 seconds and depends on fifteen
+# third-party servers, so as a merge gate it would convert someone else's
+# outage into a red build. Nightly still surfaces a genuine regression within a
+# day, and a one-off network flake is obvious for what it is.
+on:
+  schedule:
+    # 04:20 UTC daily — off the hour, where scheduled-job load is lower.
+    - cron: "20 4 * * *"
+  workflow_dispatch:
+  # Changing the manifest or the fetch path should be checked immediately
+  # rather than waiting for the next night.
+  pull_request:
+    paths:
+      - "corpus/live-pages.json"
+      - "crates/htoon-cli/tests/live.rs"
+      - "crates/htoon-cli/src/fetch.rs"
+
+concurrency:
+  group: live-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  live:
+    name: Fetch and measure real pages
+    runs-on: ubuntu-latest
+    # Generous: fifteen fetches plus a release build, and a hung server should
+    # be killed rather than left to burn an hour.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Live benchmark suite
+        run: cargo test -p htoon-cli --test live -- --ignored --nocapture
+
+      # Prints the savings table into the job log, so the trend is readable
+      # over time without digging through assertions.
+      - name: Savings report
+        if: always()
+        run: cargo run --release -p htoon-cli -- bench --live --no-legend --dir corpus

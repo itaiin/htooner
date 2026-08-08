@@ -1,0 +1,53 @@
+name: CI
+
+# Everything here is offline and fast (~1s of tests), so it can gate every
+# change. The suite that fetches real pages lives in live.yml and runs on a
+# schedule instead — a third-party outage must not redden someone's PR.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A new push supersedes the run already in flight for the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Note: no global `RUSTFLAGS: -D warnings`. It applies to dependency builds
+  # too, so a warning in someone else's crate would fail ours with nothing we
+  # could do about it. The clippy step below denies warnings for our code,
+  # across all targets including tests.
+
+jobs:
+  check:
+    name: fmt · clippy · test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      # Ordered cheapest-first, so an obvious failure reports in seconds
+      # rather than after a full build.
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace
+
+      # The savings floors and question sets in corpus/ are the point of the
+      # suite; this proves the binary itself runs, not just the library.
+      - name: Benchmark the fixture corpus
+        run: cargo run --release -p htoon-cli -- bench --no-legend --dir corpus

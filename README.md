@@ -1,5 +1,8 @@
 # htoon
 
+[![CI](https://github.com/itaiin/htooner/actions/workflows/ci.yml/badge.svg)](https://github.com/itaiin/htooner/actions/workflows/ci.yml)
+[![Live benchmark](https://github.com/itaiin/htooner/actions/workflows/live.yml/badge.svg)](https://github.com/itaiin/htooner/actions/workflows/live.yml)
+
 Transcodes HTML into a dense, LLM-legible dialect so agents spend far fewer
 tokens reading web pages and HTML files — and reason better about what is left.
 
@@ -50,8 +53,9 @@ number on RFC 2616 would mean we had started destroying it.
 
 ### On the fixture corpus
 
-**70.3% fewer tokens**, asserted in CI against per-fixture floors. These are
-hand-written and live in the repo, so the offline suite needs no network.
+**70.3% fewer tokens**, asserted against per-fixture floors on every push and
+pull request. These fixtures are hand-written and live in the repo, so the
+gating suite needs no network.
 
 | fixture | what it is | in | out | saved |
 |---|---|---:|---:|---:|
@@ -203,7 +207,7 @@ URLs, where there is nothing to edit.
 Lossless round-tripping is defined as **normalized DOM equivalence** — same
 elements, attributes, and text — not byte equality. Insignificant whitespace and
 attribute ordering are not preserved. Every corpus fixture round-trips under
-this definition, verified in CI.
+this definition, checked on every push and pull request.
 
 Lossless output is roughly 20% smaller than its input; it is a fidelity mode,
 not a compression mode.
@@ -237,6 +241,18 @@ The live suite additionally checks that each fetched page keeps its `<title>`
 and at least 80% of its link *targets* — counting URLs, not `href` occurrences,
 since a tabularized column writes `@href` once in its header and then a hundred
 URLs in the rows.
+
+## Continuous integration
+
+| workflow | when | what |
+|---|---|---|
+| `ci.yml` | every push and PR to `main` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace`, and a fixture-corpus benchmark run |
+| `live.yml` | nightly, on demand, and on PRs touching the manifest or fetch path | the `--ignored` live suite against the fifteen pinned real pages |
+
+The live suite is deliberately **not** a merge gate. It takes around 80 seconds
+and depends on fifteen third-party servers, so gating on it would turn someone
+else's outage into a red pull request. Nightly still surfaces a real regression
+within a day, and a one-off network flake is recognisable for what it is.
 
 ## Architecture
 
