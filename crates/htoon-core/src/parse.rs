@@ -260,6 +260,72 @@ mod tests {
     }
 
     #[test]
+    fn decodes_character_entities() {
+        let dom = parse_html("<p>a &amp; b &lt; c &quot;d&quot; &#39;e&#39;</p>");
+        let t: String = dom
+            .nodes()
+            .filter_map(|n| n.text().map(str::to_string))
+            .collect();
+        assert_eq!(t, "a & b < c \"d\" 'e'");
+    }
+
+    #[test]
+    fn synthesises_tbody_like_a_browser() {
+        // html5ever inserts the implied <tbody>; slot paths depend on it.
+        let dom = parse_html("<table><tr><td>x</td></tr></table>");
+        let tags = tags_with_lines(&dom);
+        assert!(
+            tags.iter().any(|(t, _)| t == "tbody"),
+            "expected an implied tbody, got {tags:?}"
+        );
+    }
+
+    #[test]
+    fn drops_comments_and_doctype() {
+        let dom = parse_html("<!doctype html><!-- note --><p>x</p>");
+        let t: String = dom
+            .nodes()
+            .filter_map(|n| n.text().map(str::to_string))
+            .collect();
+        assert_eq!(t, "x");
+    }
+
+    #[test]
+    fn keeps_raw_text_of_script_and_style_verbatim() {
+        let dom = parse_html("<style>a > b { content: \"<\" }</style>");
+        let t: String = dom
+            .nodes()
+            .filter_map(|n| n.text().map(str::to_string))
+            .collect();
+        assert!(t.contains("a > b"), "got {t:?}");
+    }
+
+    #[test]
+    fn empty_input_yields_a_document_frame() {
+        let dom = parse_html("");
+        assert_eq!(dom.node(dom.root()).parent, None);
+        assert!(!dom.reachable_ids().is_empty());
+    }
+
+    #[test]
+    fn attributes_are_lowercased_and_deduplicated_by_the_parser() {
+        let dom = parse_html("<div CLASS=\"a\" DATA-X=\"1\"></div>");
+        for n in dom.nodes() {
+            if let NodeKind::Element {
+                tag,
+                classes,
+                attrs,
+                ..
+            } = &n.kind
+                && tag == "div"
+            {
+                assert_eq!(classes, &["a".to_string()]);
+                assert_eq!(attrs, &[("data-x".to_string(), "1".to_string())]);
+            }
+        }
+    }
+
+    #[test]
     fn recovers_from_malformed_html() {
         let dom = parse_html("<div><p>unclosed<div>nested");
         assert!(dom.nodes().count() > 1);

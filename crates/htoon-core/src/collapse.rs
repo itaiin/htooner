@@ -10,20 +10,41 @@ use crate::tags;
 /// emitter can recognise and skip the document frame.
 const FRAME: &[&str] = &["html", "head", "body"];
 
-pub fn collapse(dom: &mut Dom, profile: &Profile) {
-    if profile.lossless {
+/// Renders inline-only prose subtrees as markdown.
+///
+/// Runs *before* tabularization so that a row's prose is already one text slot
+/// rather than a scatter of formatting elements.
+pub fn inline_markdown(dom: &mut Dom, profile: &Profile) {
+    if profile.lossless || !profile.inline_markdown {
         return;
     }
-    if profile.inline_markdown {
-        let root = dom.root();
-        inline_to_markdown(dom, root);
+    let root = dom.root();
+    inline_to_markdown(dom, root);
+}
+
+/// Merges single-child wrapper chains into one selector.
+///
+/// Runs *after* tabularization, and the order is load-bearing. Merging depends
+/// on a node having exactly one child, so a record carrying an optional second
+/// field collapses differently from one without it — `li>a` versus `li` — and
+/// the two stop looking like the same kind of record at all. Tabularizing
+/// first lets those rows match on their real structure; the wrappers that
+/// survive are outside any table and still collapse here.
+pub fn merge_wrapper_chains(dom: &mut Dom, profile: &Profile) {
+    if profile.lossless || !profile.collapse_wrappers {
+        return;
     }
-    if profile.collapse_wrappers {
-        let root = dom.root();
-        let kids: Vec<NodeId> = dom.children(root).to_vec();
-        let merged: Vec<NodeId> = kids.into_iter().map(|k| merge_wrappers(dom, k)).collect();
-        dom.set_children(root, merged);
-    }
+    let root = dom.root();
+    let kids: Vec<NodeId> = dom.children(root).to_vec();
+    let merged: Vec<NodeId> = kids.into_iter().map(|k| merge_wrappers(dom, k)).collect();
+    dom.set_children(root, merged);
+}
+
+/// Both collapse phases back to back, without the tabularization step that
+/// normally sits between them.
+pub fn collapse(dom: &mut Dom, profile: &Profile) {
+    inline_markdown(dom, profile);
+    merge_wrapper_chains(dom, profile);
 }
 
 // ---------------------------------------------------------------- markdown

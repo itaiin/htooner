@@ -20,11 +20,78 @@ const FIXTURES: &[(&str, f64)] = &[
     ("listing.html", 0.78),
     ("table.html", 0.65),
     ("spa.html", 0.80),
+    // Cards with irregularly-present badges, ratings, shipping notes and
+    // stock warnings. Exact shape matching manages only ~39% here.
+    ("optional.html", 0.70),
     // Lower than the others by design: a hand-written template is already
     // terse, and the form-semantics attributes htoon keeps (action, method,
     // for, required) are most of what is left.
     ("template.html", 0.33),
 ];
+
+/// Cards whose optional fields appear irregularly must still land in one
+/// table, with a column per optional field. Exact shape matching splits this
+/// fixture into five short runs and leaves several cards ungrouped.
+#[test]
+fn irregular_optional_fields_still_form_one_table() {
+    let out = convert("optional.html");
+    let header = out
+        .lines()
+        .find(|l| l.trim_start().starts_with("li.card["))
+        .unwrap_or_else(|| panic!("no card table in:\n{out}"));
+    assert!(
+        header.contains("li.card[30]"),
+        "expected all 30 cards in one table: {header}"
+    );
+    for optional in ["card__badge", "card__rating", "card__ship", "card__note"] {
+        assert!(
+            header.contains(optional),
+            "optional column {optional} missing from: {header}"
+        );
+    }
+    // Exactly one block, not several short runs.
+    assert_eq!(
+        out.lines()
+            .filter(|l| l.trim_start().starts_with("li.card["))
+            .count(),
+        1,
+        "cards were split across runs:\n{out}"
+    );
+}
+
+/// Raising the bar past pure containment must split the run again — proof the
+/// knob is wired to the behaviour and not silently ignored.
+#[test]
+fn shape_similarity_is_honoured() {
+    let out = Command::new(bin())
+        .args([
+            "convert",
+            "--no-legend",
+            "--min-rows",
+            "30",
+            &format!("{}/optional.html", corpus_dir()),
+        ])
+        .output()
+        .unwrap();
+    let relaxed = String::from_utf8_lossy(&out.stdout);
+    assert!(relaxed.contains("li.card[30]"), "got:\n{relaxed}");
+
+    let out = Command::new(bin())
+        .args([
+            "convert",
+            "--no-legend",
+            "--min-rows",
+            "31",
+            &format!("{}/optional.html", corpus_dir()),
+        ])
+        .output()
+        .unwrap();
+    let strict = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        !strict.contains("li.card["),
+        "min-rows above the run length must prevent the table:\n{strict}"
+    );
+}
 
 fn convert(name: &str) -> String {
     let out = Command::new(bin())

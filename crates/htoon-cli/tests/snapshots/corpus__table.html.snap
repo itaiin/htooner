@@ -9,7 +9,7 @@ main#report §5
   p.note All figures in **thousands of USD**. Pipeline is weighted. §6
   table.data-table §7
     thead>tr.head-row
-      th[8]{_}: §7
+      th.th[8]{_}: §7
         Region
         Q1
         Q2
@@ -19,7 +19,7 @@ main#report §5
         Head-count
         Pipeline
     tbody
-      tr[12]{Region,Q1,Q2,Q3,Q4,YoY,Head-count,Pipeline}: §7
+      tr.row[12]{td.td,td.td2,td.td3,td.td4,td.td5,td.td6,td.td7,td.td8}: §7
         EMEA,"271","278","271","300",36%,"162","294"
         APAC,"134","302","283","135","-12%","126","410"
         AMER,"112","86","315","61",20%,"113","563"

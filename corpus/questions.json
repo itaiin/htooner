@@ -98,5 +98,27 @@
       "q": "What is the page description?",
       "answer_substring": "Northwind housewares catalogue"
     }
+  ],
+  "optional.html": [
+    {
+      "q": "What is the first item called?",
+      "answer_substring": "Aurora Lamp"
+    },
+    {
+      "q": "What does the first item cost?",
+      "answer_substring": "79.00"
+    },
+    {
+      "q": "Which items warn about low stock?",
+      "answer_substring": "Only a few left in stock."
+    },
+    {
+      "q": "Do any items ship free?",
+      "answer_substring": "Free shipping"
+    },
+    {
+      "q": "Where does item 0 link to?",
+      "answer_substring": "/item/0"
+    }
   ]
 }

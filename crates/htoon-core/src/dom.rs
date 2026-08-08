@@ -211,3 +211,99 @@ impl Dom {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn el(tag: &str) -> NodeKind {
+        NodeKind::Element {
+            tag: tag.to_string(),
+            id: None,
+            classes: Vec::new(),
+            attrs: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn push_links_child_to_parent_both_ways() {
+        let mut dom = Dom::new();
+        let root = dom.root();
+        let a = dom.push(el("div"), 1, Some(root));
+        assert_eq!(dom.children(root), &[a]);
+        assert_eq!(dom.node(a).parent, Some(root));
+        assert_eq!(dom.node(a).line, 1);
+    }
+
+    #[test]
+    fn reachable_ids_are_in_document_order() {
+        let mut dom = Dom::new();
+        let root = dom.root();
+        let a = dom.push(el("a"), 1, Some(root));
+        let b = dom.push(el("b"), 2, Some(a));
+        let c = dom.push(el("c"), 3, Some(root));
+        assert_eq!(dom.reachable_ids(), vec![root, a, b, c]);
+    }
+
+    #[test]
+    fn set_children_reparents_and_detaches() {
+        let mut dom = Dom::new();
+        let root = dom.root();
+        let a = dom.push(el("a"), 1, Some(root));
+        let b = dom.push(el("b"), 2, Some(root));
+        dom.set_children(root, vec![b]);
+        assert_eq!(dom.children(root), &[b]);
+        // `a` is unreachable but still in the arena, so ids stay stable.
+        assert!(!dom.reachable_ids().contains(&a));
+        assert!(dom.all_nodes().count() > dom.reachable_ids().len());
+    }
+
+    #[test]
+    fn node_accessors_discriminate_kinds() {
+        let mut dom = Dom::new();
+        let root = dom.root();
+        let e = dom.push(el("p"), 1, Some(root));
+        let t = dom.push(NodeKind::Text("hi".into()), 1, Some(e));
+        assert_eq!(dom.node(e).tag(), Some("p"));
+        assert_eq!(dom.node(e).text(), None);
+        assert!(dom.node(e).is_element());
+        assert_eq!(dom.node(t).text(), Some("hi"));
+        assert_eq!(dom.node(t).tag(), None);
+        assert!(!dom.node(t).is_element());
+    }
+
+    #[test]
+    fn debug_tree_sorts_classes_and_attributes() {
+        let mut dom = Dom::new();
+        let root = dom.root();
+        dom.push(
+            NodeKind::Element {
+                tag: "div".into(),
+                id: Some("m".into()),
+                classes: vec!["z".into(), "a".into()],
+                attrs: vec![("z".into(), "1".into()), ("a".into(), "2".into())],
+            },
+            1,
+            Some(root),
+        );
+        assert_eq!(dom.debug_tree(), "div#m.a.z[a=2,z=1]\n");
+    }
+
+    #[test]
+    fn debug_tree_ignores_whitespace_only_text() {
+        let mut dom = Dom::new();
+        let root = dom.root();
+        let p = dom.push(el("p"), 1, Some(root));
+        dom.push(NodeKind::Text("   ".into()), 1, Some(p));
+        assert_eq!(dom.debug_tree(), "p\n");
+    }
+
+    #[test]
+    fn equivalent_documents_share_a_debug_tree() {
+        // The comparison used for lossless round-trips must ignore attribute
+        // order and insignificant whitespace.
+        let a = crate::parse::parse_html("<div class=\"b a\" id=\"x\"><p>hi</p></div>");
+        let b = crate::parse::parse_html("<div id=\"x\" class=\"a b\">\n  <p>hi</p>\n</div>");
+        assert_eq!(a.debug_tree(), b.debug_tree());
+    }
+}

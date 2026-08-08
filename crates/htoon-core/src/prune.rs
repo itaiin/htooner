@@ -15,7 +15,7 @@ pub fn prune(dom: &mut Dom, profile: &Profile) {
         strip_format_whitespace(dom, root);
         return;
     }
-    prune_children(dom, root, profile);
+    prune_children(dom, root, profile, false);
 }
 
 fn strip_format_whitespace(dom: &mut Dom, parent: NodeId) {
@@ -36,8 +36,12 @@ fn strip_format_whitespace(dom: &mut Dom, parent: NodeId) {
 
 /// Rewrites `parent`'s child list, recursing first so a parent sees its
 /// children in their final state before deciding whether it is itself empty.
-fn prune_children(dom: &mut Dom, parent: NodeId, profile: &Profile) {
-    let in_head = dom.node(parent).tag() == Some("head");
+fn prune_children(dom: &mut Dom, parent: NodeId, profile: &Profile, preformatted: bool) {
+    let parent_tag = dom.node(parent).tag().unwrap_or_default().to_string();
+    let in_head = parent_tag == "head";
+    // Significance of whitespace is inherited by the whole subtree: the text
+    // that matters is usually inside a `<code>` within the `<pre>`.
+    let preformatted = preformatted || tags::is_preformatted(&parent_tag);
     let existing = dom.children(parent).to_vec();
     let mut kept: Vec<NodeId> = Vec::new();
 
@@ -59,7 +63,7 @@ fn prune_children(dom: &mut Dom, parent: NodeId, profile: &Profile) {
                     // icon is present sometimes is.
                     dom.set_children(id, Vec::new());
                 } else {
-                    prune_children(dom, id, profile);
+                    prune_children(dom, id, profile, preformatted);
                 }
                 filter_attrs(dom, id, profile);
                 if is_droppable_empty(dom, id, &tag) {
@@ -68,14 +72,18 @@ fn prune_children(dom: &mut Dom, parent: NodeId, profile: &Profile) {
                 kept.push(id);
             }
             NodeKind::Text(raw) => {
-                let norm = normalize_ws(&raw);
+                let norm = if preformatted {
+                    raw.clone()
+                } else {
+                    normalize_ws(&raw)
+                };
                 if norm.is_empty() {
                     continue;
                 }
                 // Whitespace spanning a line break is source indentation, not
                 // a word gap. Keeping it produces stray blank lines and, worse,
                 // empty columns in tabularized rows.
-                if norm.trim().is_empty() && raw.contains('\n') {
+                if !preformatted && norm.trim().is_empty() && raw.contains('\n') {
                     continue;
                 }
                 *dom.node_mut(id) = crate::dom::Node {
@@ -90,8 +98,13 @@ fn prune_children(dom: &mut Dom, parent: NodeId, profile: &Profile) {
 
     // Whitespace-only text survives only between two inline neighbours, where
     // it is the word gap in `<a>x</a> <a>y</a>`.
-    let kept = drop_boundary_space(dom, kept);
-    let kept = trim_edges(dom, kept);
+    // Both of these exist to strip layout whitespace, which is exactly the
+    // content that must survive inside a preformatted block.
+    let kept = if preformatted {
+        kept
+    } else {
+        trim_edges(dom, drop_boundary_space(dom, kept))
+    };
     dom.set_children(parent, kept);
 }
 
@@ -305,6 +318,46 @@ mod tests {
         let mut dom = parse_html("<p>  hello   world \n </p>");
         prune(&mut dom, &Profile::balanced());
         assert_eq!(all_text(&dom), "hello world");
+    }
+
+    #[test]
+    fn preserves_whitespace_inside_pre() {
+        let mut dom = parse_html("<pre>fn main() {\n    let x = 1;\n}</pre>");
+        prune(&mut dom, &Profile::balanced());
+        assert_eq!(all_text(&dom), "fn main() {\n    let x = 1;\n}");
+    }
+
+    #[test]
+    fn preserves_whitespace_nested_below_pre() {
+        // Highlighted code puts the text inside a `<code>` within the `<pre>`.
+        let mut dom = parse_html("<pre><code>a\n    b\n</code></pre>");
+        prune(&mut dom, &Profile::balanced());
+        assert!(
+            all_text(&dom).contains("a\n    b"),
+            "got {:?}",
+            all_text(&dom)
+        );
+    }
+
+    #[test]
+    fn preserves_column_alignment_in_preformatted_text() {
+        // Standards documents and ASCII tables are alignment, and nothing else.
+        let mut dom = parse_html("<pre>Name      Value\nalpha       1\n</pre>");
+        prune(&mut dom, &Profile::balanced());
+        assert!(
+            all_text(&dom).contains("Name      Value"),
+            "got {:?}",
+            all_text(&dom)
+        );
+    }
+
+    #[test]
+    fn still_collapses_whitespace_outside_pre() {
+        let mut dom = parse_html("<div><pre>a   b</pre><p>c   d</p></div>");
+        prune(&mut dom, &Profile::balanced());
+        let t = all_text(&dom);
+        assert!(t.contains("a   b"), "pre lost its spacing: {t:?}");
+        assert!(t.contains("c d"), "prose was not collapsed: {t:?}");
     }
 
     #[test]

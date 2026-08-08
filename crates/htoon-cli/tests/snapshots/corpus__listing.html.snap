@@ -8,7 +8,7 @@ body.page.page--catalogue §26
   header.site-header>div.site-header__inner.container §27
     a.site-logo(href=/) Northwind
     nav.site-nav(aria-label=Primary)
-      a[4]{_,@href}: §31
+      a.site-nav__link[4]{_,@href}: §31
         Home,/
         Products,/products
         About,/about
@@ -17,7 +17,7 @@ body.page.page--catalogue §26
     h1.page-title Housewares
     p.page-intro Everything for the kitchen and the desk. Free shipping over **$50**, and returns are handled at [our returns centre](/returns).
     ul.product-grid.grid
-      li.product-card.card--grid>div.product-card__inner.layout-stack[24]{img.product-card__img.lazyload@alt,img.product-card__img.lazyload@src,a.product-card__title,a@href,span.product-card__price,span.product-card__rating,span.product-card__stock}: §43
+      li.product-card.card--grid[24]{img@alt,img@src,a.product-card__title,a@href,span.product-card__price,span.product-card__rating,span.product-card__stock}: §43
         Aurora Desk Lamp,/img/p0.jpg,Aurora Desk Lamp,/products/0,"86.49","3.9",Backorder
         Basalt Mug,/img/p1.jpg,Basalt Mug,/products/1,"16.00","4.8",In stock
         Cobalt Notebook,/img/p2.jpg,Cobalt Notebook,/products/2,"97.00","4.8",In stock

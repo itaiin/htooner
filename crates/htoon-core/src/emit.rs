@@ -315,6 +315,67 @@ mod tests {
     }
 
     #[test]
+    fn line_escaping_round_trips() {
+        for original in [
+            "plain",
+            "two\nlines",
+            "carriage\r\nreturn",
+            "back\\slash",
+            "already \\n literal",
+            "",
+            "mixed \\ and \n together",
+        ] {
+            assert_eq!(
+                unescape_line(&escape_line(original)),
+                original,
+                "round trip failed for {original:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn escaping_keeps_text_on_one_line() {
+        let out = escape_line("a\nb\nc");
+        assert!(!out.contains('\n'), "got {out:?}");
+        assert_eq!(out, "a\\nb\\nc");
+    }
+
+    #[test]
+    fn escaping_leaves_ordinary_text_untouched() {
+        // The fast path must not allocate a changed string for common input.
+        assert_eq!(escape_line("Quarterly Results"), "Quarterly Results");
+        assert_eq!(unescape_line("Quarterly Results"), "Quarterly Results");
+    }
+
+    #[test]
+    fn attribute_values_are_quoted_only_when_ambiguous() {
+        assert_eq!(attr_value("/x"), "/x");
+        assert_eq!(attr_value("a b"), "\"a b\"");
+        assert_eq!(attr_value("f(1)"), "\"f(1)\"");
+        assert_eq!(attr_value(""), "\"\"");
+    }
+
+    #[test]
+    fn multiline_script_body_stays_on_one_line() {
+        let out = conv("<body><p>x</p><div>a</div><script>var a = 1;\nvar b = 2;</script></body>");
+        assert!(!out.contains("var b"), "script should be dropped: {out}");
+    }
+
+    #[test]
+    fn preformatted_text_is_folded_and_recoverable() {
+        let out = conv("<body><pre>fn f() {\n    ok\n}</pre></body>");
+        let line = out
+            .lines()
+            .find(|l| l.contains("fn f()"))
+            .expect("pre line");
+        assert!(line.contains("\\n"), "newlines must be escaped: {line}");
+        assert_eq!(
+            unescape_line(line.split_once("pre ").expect("pre prefix").1),
+            "fn f() {\n    ok\n}"
+        );
+    }
+
+    #[test]
     fn legend_is_emitted_when_enabled() {
         let out = convert(
             "<body><p>x</p></body>",

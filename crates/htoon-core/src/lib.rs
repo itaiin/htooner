@@ -32,8 +32,11 @@ pub struct ConvertOpts {
 pub fn convert(html: &str, opts: &ConvertOpts) -> String {
     let mut dom = parse::parse_html(html);
     prune::prune(&mut dom, &opts.profile);
-    collapse::collapse(&mut dom, &opts.profile);
+    // Wrapper merging deliberately comes *after* tabularization; see
+    // `collapse::merge_wrapper_chains` for why the order matters.
+    collapse::inline_markdown(&mut dom, &opts.profile);
     tabularize::tabularize(&mut dom, &opts.profile);
+    collapse::merge_wrapper_chains(&mut dom, &opts.profile);
 
     // These follow from the fidelity mode rather than being independent knobs;
     // deriving them here keeps them from disagreeing with the profile.

@@ -3,9 +3,10 @@
 //! This is where TOON earns its place: a list of 24 product cards stops paying
 //! for 24 copies of the same markup and pays for one header plus 24 value rows.
 
+use crate::collapse::selector_of;
 use crate::dom::{Dom, NodeId, NodeKind, TableGroup};
 use crate::profile::Profile;
-use crate::shape::{Shape, dedup_names, shape_of, slot_value, structural_tag};
+use crate::shape::{Shape, dedup_names, shape_of, slot_value, structural_tag, union_shape};
 
 /// Longest sibling cycle considered. Records built from more than four
 /// interleaved elements are rare, and every extra period multiplies the
@@ -46,18 +47,14 @@ fn group_children(dom: &mut Dom, parent: NodeId, profile: &Profile) -> Vec<NodeI
     let mut i = 0;
     while i < kids.len() {
         match best_cycle(&shapes, i, profile) {
-            Some((period, cycles)) => {
-                let span = period * cycles;
-                let positions: Vec<Shape> = shapes[i..i + period]
-                    .iter()
-                    .map(|s| s.clone().expect("cycle positions are shaped"))
-                    .collect();
+            Some(found) => {
+                let span = found.period * found.cycles;
                 out.push(build_table(
                     dom,
                     parent,
                     &kids[i..i + span],
-                    &positions,
-                    cycles,
+                    &found.positions,
+                    found.cycles,
                 ));
                 i += span;
             }
@@ -70,6 +67,14 @@ fn group_children(dom: &mut Dom, parent: NodeId, profile: &Profile) -> Vec<NodeI
     out
 }
 
+struct Cycle {
+    period: usize,
+    cycles: usize,
+    /// One union shape per position, covering the optional fields that only
+    /// some repetitions carry.
+    positions: Vec<Shape>,
+}
+
 /// Longest repeating cycle of sibling shapes starting at `start`.
 ///
 /// Period 1 is the common case — a list of identical cards. Longer periods
@@ -77,8 +82,8 @@ fn group_children(dom: &mut Dom, parent: NodeId, profile: &Profile) -> Vec<NodeI
 /// several sibling elements of *different* shapes: Hacker News, for instance,
 /// gives every story a title row and a separate subtext row, so no two
 /// consecutive siblings ever match and period-1 detection finds nothing.
-fn best_cycle(shapes: &[Option<Shape>], start: usize, profile: &Profile) -> Option<(usize, usize)> {
-    let mut best: Option<(usize, usize)> = None;
+fn best_cycle(shapes: &[Option<Shape>], start: usize, profile: &Profile) -> Option<Cycle> {
+    let mut best: Option<Cycle> = None;
     for period in 1..=MAX_PERIOD {
         if start + period > shapes.len() {
             break;
@@ -86,42 +91,69 @@ fn best_cycle(shapes: &[Option<Shape>], start: usize, profile: &Profile) -> Opti
         if shapes[start..start + period].iter().any(Option::is_none) {
             continue;
         }
-        let cycles = count_cycles(shapes, start, period);
+        let cycles = count_cycles(shapes, start, period, profile);
         if cycles < profile.min_rows {
             continue;
         }
-        let slots: usize = shapes[start..start + period]
-            .iter()
-            .map(|s| s.as_ref().map_or(0, |s| s.slots.len()))
-            .sum();
+        // The union may be wider than any single repetition, so the slot cap
+        // has to be judged on the columns actually emitted.
+        let positions: Vec<Shape> = (0..period)
+            .map(|j| {
+                let members: Vec<Shape> = (0..cycles)
+                    .filter_map(|m| shapes[start + m * period + j].clone())
+                    .collect();
+                union_shape(&members)
+            })
+            .collect();
+        let slots: usize = positions.iter().map(|s| s.slots.len()).sum();
         if slots == 0 || slots > profile.max_slots {
             continue;
         }
         // Prefer the cycle covering the most siblings; on a tie the shorter
         // period is the simpler, truer reading of the structure.
         let covers = period * cycles;
-        if best.is_none_or(|(bp, bc)| covers > bp * bc) {
-            best = Some((period, cycles));
+        if best.as_ref().is_none_or(|b| covers > b.period * b.cycles) {
+            best = Some(Cycle {
+                period,
+                cycles,
+                positions,
+            });
         }
     }
     best
 }
 
-fn count_cycles(shapes: &[Option<Shape>], start: usize, period: usize) -> usize {
-    let mut cycles = 0;
+/// Counts repetitions belonging to the run that starts at `start`.
+///
+/// Each candidate is matched against the accumulated union of the repetitions
+/// so far, not against the first one. The seed is an arbitrary sample: if it
+/// happens to be the one card carrying every optional field, comparing to it
+/// rejects the plainer cards that follow, and the run stops after a handful.
+fn count_cycles(shapes: &[Option<Shape>], start: usize, period: usize, profile: &Profile) -> usize {
+    let Some(mut acc) = collect_cycle(shapes, start, period) else {
+        return 0;
+    };
+    let mut cycles = 1;
     loop {
         let base = start + cycles * period;
-        if base + period > shapes.len() {
+        let Some(next) = collect_cycle(shapes, base, period) else {
+            return cycles;
+        };
+        if !(0..period).all(|j| acc[j].compatible(&next[j], profile.shape_similarity)) {
             return cycles;
         }
-        let matches = (0..period).all(|j| {
-            shapes[base + j].as_ref().map(|s| &s.sig) == shapes[start + j].as_ref().map(|s| &s.sig)
-        });
-        if !matches {
-            return cycles;
+        for (slot, add) in acc.iter_mut().zip(next) {
+            *slot = union_shape(&[slot.clone(), add]);
         }
         cycles += 1;
     }
+}
+
+fn collect_cycle(shapes: &[Option<Shape>], base: usize, period: usize) -> Option<Vec<Shape>> {
+    if base + period > shapes.len() {
+        return None;
+    }
+    shapes[base..base + period].iter().cloned().collect()
 }
 
 /// Builds one tabular block. `positions` holds one shape per element of the
@@ -137,7 +169,7 @@ fn build_table(
     let period = positions.len();
     // Ids differ per row, so the header must not assert the first row's.
     let row_tag = (0..period)
-        .map(|j| structural_tag(dom.node(run[j]).tag().unwrap_or_default()))
+        .map(|j| structural_tag(&selector_of(dom, run[j])))
         .collect::<Vec<_>>()
         .join("+");
 
@@ -267,10 +299,12 @@ mod tests {
     use super::*;
     use crate::parse::parse_html;
 
+    /// Mirrors the real pipeline up to (but not including) tabularization:
+    /// wrapper merging runs after it, not before.
     fn prep(html: &str) -> Dom {
         let mut dom = parse_html(html);
         crate::prune::prune(&mut dom, &Profile::balanced());
-        crate::collapse::collapse(&mut dom, &Profile::balanced());
+        crate::collapse::inline_markdown(&mut dom, &Profile::balanced());
         dom
     }
 
@@ -445,17 +479,80 @@ mod tests {
         tabularize(&mut dom, &Profile::balanced());
         let t = tables(&dom);
         assert_eq!(t.len(), 1, "expected one compound table, got {t:?}");
-        // Each position keeps its collapsed selector chain, joined by `+`.
-        assert_eq!(
-            t[0].row_tag,
-            "tr.athing>td.title>a+tr>td.subtext>span.score"
-        );
+        // Wrapper merging runs after tabularization, so each position is the
+        // row element's own selector, joined by `+`.
+        assert_eq!(t[0].row_tag, "tr.athing+tr");
         assert_eq!(t[0].rows.len(), 3, "one row per story");
         assert!(
             t[0].rows[1].contains(&"Story 2".to_string())
                 && t[0].rows[1].contains(&"2 points".to_string()),
             "title and subtext must land in the same record: {:?}",
             t[0].rows[1]
+        );
+    }
+
+    #[test]
+    fn groups_rows_that_differ_only_by_an_optional_field() {
+        // The commonest real-world shape: most cards carry a badge, some do
+        // not. Exact matching splits these into runs too short to tabularize.
+        let card = |name: &str, badge: Option<&str>| {
+            let b = badge
+                .map(|b| format!("<span class=\"badge\">{b}</span>"))
+                .unwrap_or_default();
+            format!(
+                "<li><a class=\"title\" href=\"/p/{name}\">{name}</a>\
+                 <span class=\"price\">9.99</span>{b}</li>"
+            )
+        };
+        let html = format!(
+            "<ul>{}{}{}{}</ul>",
+            card("a", Some("New")),
+            card("b", None),
+            card("c", Some("Sale")),
+            card("d", None),
+        );
+        let mut dom = prep(&html);
+        tabularize(&mut dom, &Profile::balanced());
+        let t = tables(&dom);
+        assert_eq!(t.len(), 1, "expected one table, got {t:?}");
+        assert_eq!(t[0].rows.len(), 4);
+        assert!(
+            t[0].columns.iter().any(|c| c.contains("badge")),
+            "optional column missing: {:?}",
+            t[0].columns
+        );
+        // The row lacking the badge keeps its other values and leaves the
+        // optional cell empty rather than shifting later columns into it.
+        let badge_col = t[0]
+            .columns
+            .iter()
+            .position(|c| c.contains("badge"))
+            .unwrap();
+        assert_eq!(t[0].rows[0][badge_col], "New");
+        assert_eq!(t[0].rows[1][badge_col], "");
+        assert_eq!(t[0].rows[2][badge_col], "Sale");
+        let price_col = t[0]
+            .columns
+            .iter()
+            .position(|c| c.contains("price"))
+            .unwrap();
+        assert!(t[0].rows.iter().all(|r| r[price_col] == "9.99"));
+    }
+
+    #[test]
+    fn still_refuses_to_group_genuinely_different_siblings() {
+        // Tolerance must not become "group anything": these share no slots.
+        let html = "<div>\
+            <p>some prose here</p>\
+            <table><tbody><tr><td>x</td></tr></tbody></table>\
+            <form action=\"/go\"><input name=\"q\"></form>\
+            <p>more prose</p></div>";
+        let mut dom = prep(html);
+        tabularize(&mut dom, &Profile::balanced());
+        assert!(
+            tables(&dom).iter().all(|t| t.row_tag != "p"),
+            "unrelated siblings were grouped: {:?}",
+            tables(&dom)
         );
     }
 

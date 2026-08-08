@@ -3,37 +3,55 @@
 Transcodes HTML into a dense, LLM-legible dialect so agents spend far fewer
 tokens reading web pages and HTML files — and reason better about what is left.
 
+**47% fewer tokens on real pages**, 74% on the fixture corpus, with the content
+an agent actually reads left intact.
+
 ### On real pages
 
 These matter more than the fixtures, because synthetic markup flatters the
-tool. Fetched 2026-08-08, converted with the default profile:
+tool. No page is vendored into the repo — they are large, they belong to other
+people, and a copy would rot — so the suite fetches them on demand:
+
+```bash
+htoon bench --live                                    # the report below
+cargo test -p htoon-cli --test live -- --ignored      # with savings floors
+```
 
 | page | in | out | saved |
 |---|---:|---:|---:|
-| `news.ycombinator.com` | 11971 | 5391 | **55.0%** |
-| Rust Book, *What is Ownership?* | 17488 | 8256 | **52.8%** |
-| Wikipedia, *Rust (programming language)* | 331293 | 167520 | **49.4%** |
+| Wikipedia, *Comparison of programming languages* | 192895 | 68665 | **64.4%** |
+| Wikipedia, *Rust (programming language)* | 332106 | 164281 | **50.5%** |
+| Wikipedia, *HTML* | 250724 | 133496 | **46.8%** |
+| Rust Book, *What is Ownership?* | 15549 | 11559 | **25.7%** |
+| RFC 2616 | 127616 | 111765 | **12.4%** |
+| **total** | **918890** | **489766** | **46.7%** |
 
-```bash
-curl -sL https://news.ycombinator.com/ -o /tmp/hn.html && htoon stats /tmp/hn.html
-```
+Every URL in `corpus/live-pages.json` is **content-stable** — Wikipedia entries
+are `oldid` permalinks naming one immutable revision, the rest are versioned
+docs or frozen standards — so the floors in that manifest mean something across
+runs rather than drifting with someone else's edits.
 
-Real pages are not vendored into the repo (size and licensing), so these
-numbers are reproduced by fetching rather than asserted in CI.
+The two low numbers are the honest shape of the problem, not a bug. Both pages
+are mostly preformatted text, whose whitespace *is* the content: RFC 2616 is one
+giant `<pre>`, and the Rust Book is prose around syntax-highlighted code blocks.
+htoon preserves that byte-for-byte, so there is very little to remove. A large
+number on RFC 2616 would mean we had started destroying it.
 
 ### On the fixture corpus
 
-**74.3% fewer tokens**, asserted in CI against per-fixture floors.
+**74.0% fewer tokens**, asserted in CI against per-fixture floors. These are
+hand-written and live in the repo, so the offline suite needs no network.
 
 | fixture | what it is | in | out | saved |
 |---|---|---:|---:|---:|
-| `docs.html` | prose documentation with a sidebar | 857 | 460 | 46.3% |
-| `search.html` | ten search-result cards | 1327 | 568 | 57.2% |
-| `table.html` | wide data table | 1525 | 383 | 74.9% |
-| `listing.html` | 24 product cards, class soup | 4831 | 955 | 80.2% |
-| `spa.html` | framework shell, deep wrappers | 1990 | 295 | 85.2% |
+| `docs.html` | prose documentation with a sidebar | 857 | 462 | 46.1% |
+| `search.html` | ten search-result cards | 1327 | 564 | 57.5% |
+| `table.html` | wide data table | 1525 | 406 | 73.4% |
+| `optional.html` | cards with irregular optional fields | 2674 | 711 | 73.4% |
+| `listing.html` | 24 product cards, class soup | 4831 | 939 | 80.6% |
+| `spa.html` | framework shell, deep wrappers | 1990 | 306 | 84.6% |
 | `template.html` | small hand-written repo template | 135 | 81 | 40.0% |
-| **total** | | **10665** | **2742** | **74.3%** |
+| **total** | | **13339** | **3469** | **74.0%** |
 
 Token counts from `htoon bench` using the `o200k` tokenizer. Reproduce with
 `cargo run -p htoon-cli -- bench --no-legend`.
@@ -115,12 +133,17 @@ htoon convert page.html            # convert a local file
 htoon fetch https://example.com    # fetch and convert
 htoon stats page.html              # token counts before/after
 htoon bench --dir corpus           # savings table across a directory
+htoon bench --live                 # same, against real pages over the network
 htoon convert --lossless page.html # round-trippable output
 htoon decode page.htoon            # lossless output back to HTML
 ```
 
 Flags: `--profile`, `--lossless`, `--anchors`, `--max-text`, `--min-rows`,
-`--no-legend`.
+`--max-slots`, `--shape-similarity`, `--no-legend`.
+
+`--shape-similarity` controls how readily two siblings tabularize together. It
+measures *containment* — how completely the smaller field set sits inside the
+larger — so even `1.0` still groups a row that merely omits optional fields.
 
 ### Profiles
 
@@ -179,6 +202,13 @@ not a compression mode.
 cargo test --workspace
 ```
 
+`cargo test` is fully offline. The live benchmark is a separate, `#[ignore]`d
+suite — a test that fails on a train is a test people stop running:
+
+```bash
+cargo test -p htoon-cli --test live -- --ignored --nocapture
+```
+
 Beyond unit tests per pass, the corpus suite asserts three things:
 
 - **Savings floors** per fixture, set below measured values as regression
@@ -191,14 +221,23 @@ Beyond unit tests per pass, the corpus suite asserts three things:
   converted output.
 - **Snapshots** of the emitter, so any change to the dialect is visible in review.
 
+The live suite additionally checks that each fetched page keeps its `<title>`
+and at least 80% of its link *targets* — counting URLs, not `href` occurrences,
+since a tabularized column writes `@href` once in its header and then a hundred
+URLs in the rows.
+
 ## Architecture
 
 ```
 crates/htoon-core/   parse → prune → collapse → tabularize → emit
 crates/htoon-cli/    binary `htoon`, plus the hook handler
 crates/htoon-mcp/    stdio MCP server (HTTP-free; the fetcher is injected)
-corpus/              fixtures, question sets, snapshots
+corpus/              fixtures, question sets, live-page manifest, snapshots
 ```
+
+The pipeline is `parse → prune → inline-markdown → tabularize → merge-wrappers
+→ emit`. The split of collapsing into two phases either side of tabularization
+is load-bearing rather than cosmetic — see *Design notes*.
 
 Parsing uses `html5ever` with a delegating `TreeSink` that records each
 element's source line via `set_current_line`, then lowers into a flat arena IR.
@@ -209,14 +248,11 @@ Design notes: `docs/superpowers/specs/2026-08-08-htoon-design.md`.
 
 - No JavaScript execution. A client-rendered page transcodes to its
   server-delivered shell.
-- Shape matching is exact: two cards differing by one optional `<span>` land in
-  separate runs, and neither may reach the 3-row threshold. This is the single
-  biggest remaining source of missed savings on real pages — optional fields
-  are everywhere. Tolerant matching, where a shape may skip an absent slot,
-  is the obvious next step.
 - Repetition is only detected between *siblings*. Records split across
   different parents are not grouped.
 - Cycles longer than 4 siblings are not detected.
+- Preformatted text is folded onto one line with `\n` escapes. It round-trips
+  exactly, but a long code block reads worse than it would as real lines.
 - The `aggressive` profile can drop information you wanted. It is opt-in.
 
 ## Design notes
@@ -233,3 +269,25 @@ logical record per k siblings — took that page from 17.3% to 50.7%.
 per-record unique id into the selector chain, which made every row's signature
 different and defeated matching entirely. Signatures now record *that* an
 element has an id, never *which*, and the id becomes a column.
+
+**Optional fields need containment, not similarity.** Most cards carry a badge
+and some do not, so exact matching splits a 30-card grid into five short runs
+and leaves the rest ungrouped — 39% saved instead of 73%. Rows now group when
+the smaller field set is *contained* in the larger, and the table is built from
+the union of every member's fields with absent cells left empty. Jaccard
+similarity was the wrong measure: it scores a 3-field row against a 7-field row
+at 0.43 and splits exactly the run this exists to keep together. The comparison
+is also against the accumulated union rather than the first row, because the
+seed is an arbitrary sample — if it happens to be the one fully-populated card,
+every plainer card after it is rejected.
+
+**Wrapper collapsing had to move.** Merging single-child chains depends on a
+node having exactly one child, so a card with an optional second field collapses
+to `li` while one without it collapses to `li>a` — and the two stop looking like
+the same kind of record at all. Wrapper merging now runs *after* tabularization
+rather than before it.
+
+**Whitespace is content inside `<pre>`.** Collapsing runs of spaces silently
+destroyed every code block and ASCII table — RFC 2616's entire table of contents
+came out as one unreadable line. Preformatted subtrees are now preserved
+byte-for-byte, which is why that page compresses so little.

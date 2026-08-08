@@ -6,7 +6,7 @@ title Board §2
 div#root>div.app-shell>div.app-shell__inner>div.layout>div.layout__main>div.board §4
   div.board__header>h1.board__title Sprint Board §4
   div.board__body §4
-    div[18]{span.item-name,span.item-status,span.item-owner,@data-testid}: §4
+    div.sc-bdVaJa.sc-bwzfXH[18]{span.item-name,span.item-status,span.item-owner,@data-testid}: §4
       Task 0,open,bo,row-0
       Task 1,open,ada,row-1
       Task 2,open,ada,row-2

@@ -73,7 +73,13 @@ fn run(cli: &Cli) -> Result<String, String> {
         }
         // Handled above, before any fallible step.
         Cmd::Hook { .. } => Ok("{}".to_string()),
-        Cmd::Bench { dir } => bench(dir, cli),
+        Cmd::Bench { dir, live } => {
+            if *live {
+                bench_live(dir, cli)
+            } else {
+                bench(dir, cli)
+            }
+        }
     }
 }
 
@@ -113,6 +119,56 @@ fn bench(dir: &str, cli: &Cli) -> Result<String, String> {
     }
     out.push_str(&format!(
         "{:<16} {total_in:>9} {total_out:>9} {:>7.1}%\n",
+        "TOTAL",
+        100.0 * (1.0 - total_out as f64 / total_in.max(1) as f64)
+    ));
+    Ok(out)
+}
+
+/// Fetches and measures the real pages listed in `corpus/live-pages.json`.
+///
+/// Deliberately not part of the default suite: it needs the network. The URLs
+/// are content-stable so the numbers are comparable between runs.
+fn bench_live(dir: &str, cli: &Cli) -> Result<String, String> {
+    let opts = cli.build_opts()?;
+    let manifest = format!("{dir}/live-pages.json");
+    let raw =
+        std::fs::read_to_string(&manifest).map_err(|e| format!("cannot read {manifest}: {e}"))?;
+    let doc: serde_json::Value =
+        serde_json::from_str(&raw).map_err(|e| format!("{manifest}: {e}"))?;
+    let pages = doc["pages"]
+        .as_array()
+        .ok_or_else(|| format!("{manifest}: expected a `pages` array"))?;
+
+    let mut out = format!("{:<28} {:>9} {:>9} {:>8}\n", "page", "in", "out", "saved");
+    let (mut total_in, mut total_out) = (0usize, 0usize);
+    for page in pages {
+        let name = page["name"].as_str().unwrap_or("?");
+        let url = page["url"]
+            .as_str()
+            .ok_or_else(|| format!("{manifest}: {name} has no url"))?;
+        // One page being unreachable should not sink the whole report.
+        let fetched = match fetch::fetch_html(url, 60) {
+            Ok(f) => f,
+            Err(e) => {
+                out.push_str(&format!("{name:<28} {e}\n"));
+                continue;
+            }
+        };
+        let converted = convert(&fetched.body, &opts);
+        let (a, b) = match (count_tokens(&fetched.body), count_tokens(&converted)) {
+            (Ok(a), Ok(b)) => (a, b),
+            _ => (fetched.body.len(), converted.len()),
+        };
+        total_in += a;
+        total_out += b;
+        out.push_str(&format!(
+            "{name:<28} {a:>9} {b:>9} {:>7.1}%\n",
+            100.0 * (1.0 - b as f64 / a.max(1) as f64)
+        ));
+    }
+    out.push_str(&format!(
+        "{:<28} {total_in:>9} {total_out:>9} {:>7.1}%\n",
         "TOTAL",
         100.0 * (1.0 - total_out as f64 / total_in.max(1) as f64)
     ));

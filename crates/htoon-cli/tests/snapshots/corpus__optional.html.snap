@@ -1,0 +1,41 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+meta(name=description content="Homewares with irregular optional fields per card.") §5
+title Optional fields — Northwind §6
+main#grid §11
+  h1 Everything §12
+  p.lede Not every item has a badge, a rating, a shipping note, or a stock warning. §13
+  ul.cards §14
+    li.card[30]{a.card__title,a@href,span.card__price,span.card__badge,span.card__rating,span.card__ship,p.card__note}: §15
+      Aurora Lamp,/item/0,"79.00",New,"4.6",Free shipping,Only a few left in stock.
+      Basalt Mug,/item/1,"118.00",New,"",Free shipping,""
+      Cobalt Notebook,/item/2,"132.99",Last one,"","",Only a few left in stock.
+      Drift Pack,/item/3,"14.95","","","",""
+      Ember Kettle,/item/4,"99.95","","4.1","",Only a few left in stock.
+      Fjord Chair,/item/5,"128.99","","4.4","",""
+      Glacier Bottle,/item/6,"138.49","","4.9",Free shipping,""
+      Harbor Wallet,/item/7,"151.95","","4.6","",""
+      Indigo Throw,/item/8,"121.49",Sale,"",Free shipping,""
+      Juniper Candle,/item/9,"131.49",Sale,"","",""
+      Kelp Board,/item/10,"47.99","","4.9","",Only a few left in stock.
+      Lumen Speaker,/item/11,"62.00","","","",""
+      Meridian Watch,/item/12,"118.00",New,"4.1",Free shipping,""
+      Nimbus Pillow,/item/13,"55.99","","4.1","",""
+      Onyx Pens,/item/14,"181.49",New,"4.1","",""
+      Quarry Planter,/item/15,"111.49","","","",""
+      Ridge Tumbler,/item/16,"168.49","","4.6","",""
+      Slate Coaster,/item/17,"145.00","","4.4",Free shipping,""
+      Tundra Gloves,/item/18,"115.49",Last one,"4.1",Free shipping,""
+      Umber Apron,/item/19,"125.99","","4.6","",""
+      Verdant Vase,/item/20,"41.99",Last one,"4.9","",""
+      Willow Basket,/item/21,"112.95","","","",""
+      Xenon Torch,/item/22,"139.95",Sale,"4.1","",""
+      Yarrow Soap,/item/23,"9.99","","4.6","",""
+      Zephyr Fan,/item/24,"75.95",Sale,"4.9","",""
+      Alder Tray,/item/25,"142.95","","4.6","",Only a few left in stock.
+      Birch Stool,/item/26,"99.00","","",Free shipping,""
+      Cedar Rack,/item/27,"6.00",Sale,"4.9",Free shipping,""
+      Dune Mat,/item/28,"75.49",Sale,"","",Only a few left in stock.
+      Elm Hook,/item/29,"135.99","","4.1","",""

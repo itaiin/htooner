@@ -1,0 +1,48 @@
+{
+  "comment": [
+    "Real pages fetched on demand by `htoon bench --live` and the ignored",
+    "`live` test. Nothing here is vendored into the repo: these are other",
+    "people's pages, they are large, and copying them in would rot.",
+    "",
+    "Every URL must be CONTENT-STABLE, or the floors below would drift with",
+    "someone else's edits. Wikipedia entries use `oldid` permalinks, which",
+    "name one immutable revision; the others are versioned documentation or",
+    "frozen standards documents.",
+    "",
+    "`min_saved` is a BYTE-savings floor, set a few points below the measured",
+    "value so it catches regressions rather than tracking noise. Update a",
+    "floor only alongside the change that moved it, and say why."
+  ],
+  "pages": [
+    {
+      "name": "wikipedia-rust",
+      "note": "Long article: infobox, references, many small tables. Measured 43.0%.",
+      "url": "https://en.wikipedia.org/w/index.php?title=Rust_(programming_language)&oldid=1368052327",
+      "min_saved": 0.38
+    },
+    {
+      "name": "wikipedia-html",
+      "note": "Article with several wide comparison tables. Measured 39.9%.",
+      "url": "https://en.wikipedia.org/w/index.php?title=HTML&oldid=1367787438",
+      "min_saved": 0.34
+    },
+    {
+      "name": "wikipedia-lang-comparison",
+      "note": "Almost entirely large uniform tables - tabularization's best case. Measured 62.6%.",
+      "url": "https://en.wikipedia.org/w/index.php?title=Comparison_of_programming_languages&oldid=1365619469",
+      "min_saved": 0.55
+    },
+    {
+      "name": "rust-book-ownership",
+      "note": "Prose plus syntax-highlighted code blocks, whose whitespace is preserved verbatim. Measured 25.1%.",
+      "url": "https://doc.rust-lang.org/1.83.0/book/ch04-01-what-is-ownership.html",
+      "min_saved": 0.2
+    },
+    {
+      "name": "rfc-2616",
+      "note": "One giant <pre> document. Whitespace is significant and kept byte-for-byte, so there is almost nothing to remove - this is the floor case, and a large number here would mean we had started destroying content. Measured 10.5%.",
+      "url": "https://www.rfc-editor.org/rfc/rfc2616.html",
+      "min_saved": 0.05
+    }
+  ]
+}

@@ -16,6 +16,10 @@ pub struct Profile {
     /// rows a table beats the nested form almost regardless of width, so this
     /// only has to stop a genuinely unreadable row.
     pub max_slots: usize,
+    /// How much of their slot set two siblings must share to count as the same
+    /// kind of record. Below 1.0 this tolerates optional fields — the badge
+    /// most cards carry and some do not.
+    pub shape_similarity: f64,
     pub drop_chrome: bool,
     pub lossless: bool,
 }
@@ -68,6 +72,7 @@ impl Profile {
             max_text: usize::MAX,
             min_rows: 3,
             max_slots: 40,
+            shape_similarity: 0.6,
             drop_chrome: false,
             lossless: false,
         }
@@ -87,6 +92,7 @@ impl Profile {
             max_text: 4000,
             min_rows: 3,
             max_slots: 40,
+            shape_similarity: 0.6,
             drop_chrome: false,
             lossless: false,
         }
@@ -112,6 +118,7 @@ impl Profile {
             max_text: usize::MAX,
             min_rows: usize::MAX,
             max_slots: 40,
+            shape_similarity: 0.6,
             drop_chrome: false,
             lossless: true,
         }
