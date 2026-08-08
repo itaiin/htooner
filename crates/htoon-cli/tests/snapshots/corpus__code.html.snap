@@ -1,0 +1,29 @@
+---
+source: crates/htoon-cli/tests/corpus.rs
+expression: convert(name)
+---
+meta(name=description content="Reference documentation with syntax-highlighted code.") §7
+title Vec — API documentation §8
+main#doc §13
+  h1.title Struct `Vec` §14
+  p.summary A contiguous growable array type, written as `Vec<T>`, short for vector. §15
+  h2#methods Methods §16
+  table.methods §17
+    thead>tr
+      th Method
+      th Description
+    tbody
+      tr.method-row[5|]{code|a@href|td.method-desc}: §19
+        push|"#m-0"|Appends an element to the back of a collection.
+        pop|"#m-1"|Removes the last element and returns it, or None if empty.
+        len|"#m-2"|Returns the number of elements in the vector.
+        clear|"#m-3"|Clears the vector, removing all values.
+        insert|"#m-4"|Inserts an element at position index.
+  h2#examples Examples §31
+  section.example[4|]{h3.example__title|a.test-arrow|a@href|a@title|pre.rust}: §32
+    Creating a vector|Run|"https://play.example.org/?edition=2021&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20mut%20v%20%3D%20Vec%3A%3Anew%28%29%3B%0A%20%20%20%20v.push%281%29%3B%0A%20%20%20%20v.push%282%29%3B%0A%7D"|Run this code|"fn main() {\n    let mut v = Vec::new();\n    v.push(1);\n    v.push(2);\n}"
+    Iterating|Run|"https://play.example.org/?edition=2021&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20v%20%3D%20vec%21%5B1%2C%202%2C%203%5D%3B%0A%20%20%20%20for%20x%20in%20%26v%20%7B%0A%20%20%20%20%20%20%20%20show%28x%29%3B%0A%20%20%20%20%7D%0A%7D"|Run this code|"fn main() {\n    let v = vec![1, 2, 3];\n    for x in &v {\n        show(x);\n    }\n}"
+    Pattern matching|Run|"https://play.example.org/?edition=2021&code=fn%20describe%28n%3A%20i32%29%20-%3E%20Label%20%7B%0A%20%20%20%20match%20n%20%7B%0A%20%20%20%20%20%20%20%200%20%3D%3E%20Label%3A%3AZero%2C%0A%20%20%20%20%20%20%20%20_%20%3D%3E%20Label%3A%3AOther%2C%0A%20%20%20%20%7D%0A%7D"|Run this code|"fn describe(n: i32) -> Label {\n    match n {\n        0 => Label::Zero,\n        _ => Label::Other,\n    }\n}"
+    Structs|Run|"https://play.example.org/?edition=2021&code=pub%20struct%20Point%20%7B%0A%20%20%20%20x%3A%20i32%2C%0A%20%20%20%20y%3A%20i32%2C%0A%7D%0A%0Aimpl%20Point%20%7B%0A%20%20%20%20pub%20fn%20origin%28%29%20-%3E%20Point%20%7B%0A%20%20%20%20%20%20%20%20Point%20%7B%20x%3A%200%2C%20y%3A%200%20%7D%0A%20%20%20%20%7D%0A%7D"|Run this code|"pub struct Point {\n    x: i32,\n    y: i32,\n}\n\nimpl Point {\n    pub fn origin() -> Point {\n        Point { x: 0, y: 0 }\n    }\n}"
+  h2#ascii Layout §83
+  pre.diagram Vec\n +-----------+--------+----------+\n | ptr       | len    | capacity |\n +-----------+--------+----------+\n §84

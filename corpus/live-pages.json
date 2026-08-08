@@ -16,13 +16,13 @@
   "pages": [
     {
       "name": "wikipedia-rust",
-      "note": "Long article: infobox, references, many small tables. Measured 43.0%.",
+      "note": "Long article: infobox, references, many small tables. Measured 49.4%.",
       "url": "https://en.wikipedia.org/w/index.php?title=Rust_(programming_language)&oldid=1368052327",
-      "min_saved": 0.38
+      "min_saved": 0.42
     },
     {
       "name": "wikipedia-html",
-      "note": "Article with several wide comparison tables. Measured 39.9%.",
+      "note": "Article with several wide comparison tables. Measured 40.2%.",
       "url": "https://en.wikipedia.org/w/index.php?title=HTML&oldid=1367787438",
       "min_saved": 0.34
     },
@@ -34,15 +34,75 @@
     },
     {
       "name": "rust-book-ownership",
-      "note": "Prose plus syntax-highlighted code blocks, whose whitespace is preserved verbatim. Measured 25.1%.",
+      "note": "Prose plus syntax-highlighted code blocks, whose whitespace is preserved verbatim. Measured 27.6%.",
       "url": "https://doc.rust-lang.org/1.83.0/book/ch04-01-what-is-ownership.html",
-      "min_saved": 0.2
+      "min_saved": 0.22
     },
     {
       "name": "rfc-2616",
       "note": "One giant <pre> document. Whitespace is significant and kept byte-for-byte, so there is almost nothing to remove - this is the floor case, and a large number here would mean we had started destroying content. Measured 10.5%.",
       "url": "https://www.rfc-editor.org/rfc/rfc2616.html",
       "min_saved": 0.05
+    },
+    {
+      "name": "books-toscrape",
+      "note": "Purpose-built scraping sandbox: 20 uniform product cards. Measured 77.1%.",
+      "url": "https://books.toscrape.com/",
+      "min_saved": 0.7
+    },
+    {
+      "name": "quotes-toscrape",
+      "note": "Scraping sandbox: repeated quote blocks with tag lists. Measured 64.4%.",
+      "url": "https://quotes.toscrape.com/",
+      "min_saved": 0.57
+    },
+    {
+      "name": "scrapethissite-countries",
+      "note": "Scraping sandbox: 250 near-identical country blocks. Measured 87.5%.",
+      "url": "https://www.scrapethissite.com/pages/simple/",
+      "min_saved": 0.8
+    },
+    {
+      "name": "rust-std-vec",
+      "note": "Version-pinned API reference: per-token syntax highlighting, hundreds of code examples. Measured 31.9%.",
+      "url": "https://doc.rust-lang.org/1.83.0/std/vec/struct.Vec.html",
+      "min_saved": 0.25
+    },
+    {
+      "name": "python-stdtypes",
+      "note": "Version-pinned reference: long prose, wide tables, highlighted code. Measured 54.8%.",
+      "url": "https://docs.python.org/3.12/library/stdtypes.html",
+      "min_saved": 0.48
+    },
+    {
+      "name": "sqlite-select",
+      "note": "Railroad syntax diagrams: the keywords live inside <svg> text. Measured 96.4%.",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "min_saved": 0.9
+    },
+    {
+      "name": "gutenberg-pride",
+      "note": "A whole novel as flat markup - almost nothing to compress. Measured 4.6%.",
+      "url": "https://www.gutenberg.org/files/1342/1342-h/1342-h.htm",
+      "min_saved": 0.02
+    },
+    {
+      "name": "xkcd-2109",
+      "note": "Tiny hand-written page. Measured 40.4%.",
+      "url": "https://xkcd.com/2109/",
+      "min_saved": 0.33
+    },
+    {
+      "name": "example-com",
+      "note": "The smallest real page there is. Measured 63.0%.",
+      "url": "https://example.com/",
+      "min_saved": 0.55
+    },
+    {
+      "name": "w3c-wcag21",
+      "note": "Dated W3C Recommendation: deep nesting, many anchors. Measured 39.6%.",
+      "url": "https://www.w3.org/TR/WCAG21/",
+      "min_saved": 0.33
     }
   ]
 }

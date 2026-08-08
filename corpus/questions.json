@@ -120,5 +120,27 @@
       "q": "Where does item 0 link to?",
       "answer_substring": "/item/0"
     }
+  ],
+  "code.html": [
+    {
+      "q": "What does the push method do?",
+      "answer_substring": "Appends an element to the back of a collection."
+    },
+    {
+      "q": "What is the vector-creation example?",
+      "answer_substring": "let mut v = Vec::new();"
+    },
+    {
+      "q": "What fields does the layout diagram show?",
+      "answer_substring": "| ptr       | len    | capacity |"
+    },
+    {
+      "q": "What does pop return when empty?",
+      "answer_substring": "None if empty"
+    },
+    {
+      "q": "What is the struct example?",
+      "answer_substring": "pub fn origin() -> Point"
+    }
   ]
 }

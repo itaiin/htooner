@@ -50,8 +50,14 @@ pub fn collapse(dom: &mut Dom, profile: &Profile) {
 // ---------------------------------------------------------------- markdown
 
 fn inline_to_markdown(dom: &mut Dom, id: NodeId) {
-    if is_prose(dom, id) {
-        let rendered = render_markdown(dom, id);
+    // A preformatted block is flattened whatever it contains. Syntax
+    // highlighters wrap every single token in its own `<span class=number>`,
+    // and without this each token becomes its own output line: one `Vec` doc
+    // page emitted 3,600 lines of them. The highlighting is presentational,
+    // the code text is the content, and links inside survive as markdown.
+    let pre = is_preformatted_block(dom, id);
+    if pre || is_prose(dom, id) {
+        let rendered = render_markdown(dom, id, pre);
         let line = dom.node(id).line;
         dom.set_children(id, Vec::new());
         if !rendered.is_empty() {
@@ -62,6 +68,14 @@ fn inline_to_markdown(dom: &mut Dom, id: NodeId) {
     for k in dom.children(id).to_vec() {
         inline_to_markdown(dom, k);
     }
+}
+
+fn is_preformatted_block(dom: &Dom, id: NodeId) -> bool {
+    let n = dom.node(id);
+    let Some(tag) = n.tag() else { return false };
+    // Only worth flattening when there is markup to flatten; a `<pre>` already
+    // holding one text node is left alone.
+    tags::is_preformatted(tag) && n.children.iter().any(|&c| dom.node(c).is_element())
 }
 
 /// True for a block element holding running prose: it has bare text of its
@@ -99,13 +113,15 @@ fn all_inline(dom: &Dom, id: NodeId) -> bool {
     }
 }
 
-fn render_markdown(dom: &Dom, id: NodeId) -> String {
+/// `in_pre` suppresses the code-span backticks: the text is already inside
+/// a preformatted block, so marking it up again only adds noise.
+fn render_markdown(dom: &Dom, id: NodeId, in_pre: bool) -> String {
     let mut out = String::new();
     for &c in dom.children(id) {
         match &dom.node(c).kind {
             NodeKind::Text(t) => out.push_str(t),
             NodeKind::Element { tag, attrs, .. } => {
-                let inner = render_markdown(dom, c);
+                let inner = render_markdown(dom, c, in_pre);
                 match tag.as_str() {
                     "strong" | "b" => {
                         out.push_str("**");
@@ -117,7 +133,7 @@ fn render_markdown(dom: &Dom, id: NodeId) -> String {
                         out.push_str(&inner);
                         out.push('*');
                     }
-                    "code" | "samp" | "kbd" => {
+                    "code" | "samp" | "kbd" if !in_pre => {
                         out.push('`');
                         out.push_str(&inner);
                         out.push('`');
@@ -303,6 +319,39 @@ mod tests {
         collapse(&mut dom, &Profile::conservative());
         let s = sels(&dom);
         assert!(s.iter().any(|x| x == "div.wrap"), "got {s:?}");
+    }
+
+    #[test]
+    fn flattens_syntax_highlighted_code_into_one_text_node() {
+        // Highlighters wrap every token in its own span. Left alone, each one
+        // becomes an output line: a single `Vec` doc page produced over 3,600.
+        let mut dom = prep(
+            "<pre><code><span class=\"kw\">let</span> <span class=\"ident\">x</span> \
+             <span class=\"op\">=</span> <span class=\"number\">1</span>;</code></pre>",
+        );
+        collapse(&mut dom, &Profile::balanced());
+        assert!(
+            !sels(&dom).iter().any(|s| s.starts_with("span")),
+            "highlighting spans survived: {:?}",
+            sels(&dom)
+        );
+        assert_eq!(text_of(&dom), "let x = 1;");
+    }
+
+    #[test]
+    fn flattening_a_pre_keeps_its_whitespace_and_links() {
+        let mut dom = prep("<pre>fn main() {\n    <a href=\"/std/vec\">Vec</a>::new()\n}</pre>");
+        collapse(&mut dom, &Profile::balanced());
+        let t = text_of(&dom);
+        assert!(t.contains("\n    "), "indentation lost: {t:?}");
+        assert!(t.contains("[Vec](/std/vec)"), "link lost: {t:?}");
+    }
+
+    #[test]
+    fn a_pre_holding_only_text_is_left_alone() {
+        let mut dom = prep("<pre>plain\n  text</pre>");
+        collapse(&mut dom, &Profile::balanced());
+        assert_eq!(text_of(&dom), "plain\n  text");
     }
 
     #[test]

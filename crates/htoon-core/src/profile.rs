@@ -10,6 +10,12 @@ pub struct Profile {
     pub collapse_wrappers: bool,
     pub inline_markdown: bool,
     pub max_text: usize,
+    /// Cap on an attribute value's length. This is insurance against unbounded
+    /// values — a base64 data URI has no size limit — rather than a compressor:
+    /// across a 52-page sample it saves under 2%, so it is set high enough that
+    /// essentially every real URL passes through intact. Truncating a link
+    /// breaks it, and a broken link is worse than a long one.
+    pub max_attr: usize,
     pub min_rows: usize,
     /// Cap on variable slots in one tabular row, summed across a compound
     /// cycle. Guards readability rather than economics: with three or more
@@ -70,6 +76,7 @@ impl Profile {
             collapse_wrappers: false,
             inline_markdown: false,
             max_text: usize::MAX,
+            max_attr: usize::MAX,
             min_rows: 3,
             max_slots: 40,
             shape_similarity: 0.6,
@@ -90,6 +97,7 @@ impl Profile {
             // compressor: ordinary paragraphs run well past 400 characters,
             // and silently clipping them loses content the agent asked for.
             max_text: 4000,
+            max_attr: 1000,
             min_rows: 3,
             max_slots: 40,
             shape_similarity: 0.6,
@@ -103,6 +111,7 @@ impl Profile {
             keep_classes: 0,
             drop_chrome: true,
             max_text: 1000,
+            max_attr: 500,
             ..Profile::balanced()
         }
     }
@@ -116,6 +125,7 @@ impl Profile {
             collapse_wrappers: false,
             inline_markdown: false,
             max_text: usize::MAX,
+            max_attr: usize::MAX,
             min_rows: usize::MAX,
             max_slots: 40,
             shape_similarity: 0.6,

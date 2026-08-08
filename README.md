@@ -3,8 +3,8 @@
 Transcodes HTML into a dense, LLM-legible dialect so agents spend far fewer
 tokens reading web pages and HTML files — and reason better about what is left.
 
-**47% fewer tokens on real pages**, 74% on the fixture corpus, with the content
-an agent actually reads left intact.
+**54% fewer bytes across 51 real pages**, with **100% median word retention**
+and 99% median link retention — the content an agent actually reads survives.
 
 ### On real pages
 
@@ -17,14 +17,25 @@ htoon bench --live                                    # the report below
 cargo test -p htoon-cli --test live -- --ignored      # with savings floors
 ```
 
-| page | in | out | saved |
-|---|---:|---:|---:|
-| Wikipedia, *Comparison of programming languages* | 192895 | 68665 | **64.4%** |
-| Wikipedia, *Rust (programming language)* | 332106 | 164281 | **50.5%** |
-| Wikipedia, *HTML* | 250724 | 133496 | **46.8%** |
-| Rust Book, *What is Ownership?* | 15549 | 11559 | **25.7%** |
-| RFC 2616 | 127616 | 111765 | **12.4%** |
-| **total** | **918890** | **489766** | **46.7%** |
+`corpus/live-pages.json` pins 15 pages spanning the range of real markup:
+
+| page | saved | | page | saved |
+|---|---:|---|---|---:|
+| sqlite.org, `SELECT` | **96.4%** | | Wikipedia, *HTML* | **40.2%** |
+| scrapethissite, countries | **87.5%** | | W3C WCAG 2.1 | **39.6%** |
+| books.toscrape | **77.1%** | | rustdoc, `Vec` | **31.9%** |
+| quotes.toscrape | **64.4%** | | Rust Book chapter | **27.6%** |
+| Wikipedia, *Comparison of languages* | **62.6%** | | RFC 2616 | **10.5%** |
+| example.com | **63.0%** | | Project Gutenberg novel | **4.6%** |
+| Python `stdtypes` | **54.8%** | | | |
+| Wikipedia, *Rust* | **49.4%** | | | |
+
+A wider one-off sweep of **51 pages / 19.8 MB** — Wikipedia in four languages
+including RTL Arabic, MDN, Python and Rust docs, WHATWG and W3C specs, RFCs,
+Hacker News, Lobsters, blogs, shopping sandboxes, Project Gutenberg, man pages,
+arXiv, GitHub — gave **54.3% saved, 100% median word retention, 99.1% median
+link retention, zero crashes**. That sweep is what surfaced the bugs in *Design
+notes* below.
 
 Every URL in `corpus/live-pages.json` is **content-stable** — Wikipedia entries
 are `oldid` permalinks naming one immutable revision, the rest are versioned
@@ -39,11 +50,12 @@ number on RFC 2616 would mean we had started destroying it.
 
 ### On the fixture corpus
 
-**74.0% fewer tokens**, asserted in CI against per-fixture floors. These are
+**70.3% fewer tokens**, asserted in CI against per-fixture floors. These are
 hand-written and live in the repo, so the offline suite needs no network.
 
 | fixture | what it is | in | out | saved |
 |---|---|---:|---:|---:|
+| `code.html` | API reference: highlighted code, ASCII diagram | 2108 | 1113 | 47.2% |
 | `docs.html` | prose documentation with a sidebar | 857 | 462 | 46.1% |
 | `search.html` | ten search-result cards | 1327 | 564 | 57.5% |
 | `table.html` | wide data table | 1525 | 406 | 73.4% |
@@ -51,7 +63,7 @@ hand-written and live in the repo, so the offline suite needs no network.
 | `listing.html` | 24 product cards, class soup | 4831 | 939 | 80.6% |
 | `spa.html` | framework shell, deep wrappers | 1990 | 306 | 84.6% |
 | `template.html` | small hand-written repo template | 135 | 81 | 40.0% |
-| **total** | | **13339** | **3469** | **74.0%** |
+| **total** | | **15447** | **4582** | **70.3%** |
 
 Token counts from `htoon bench` using the `o200k` tokenizer. Reproduce with
 `cargo run -p htoon-cli -- bench --no-legend`.
@@ -286,6 +298,24 @@ node having exactly one child, so a card with an optional second field collapses
 to `li` while one without it collapses to `li>a` — and the two stop looking like
 the same kind of record at all. Wrapper merging now runs *after* tabularization
 rather than before it.
+
+**Highlighted code exploded, one line per token.** Syntax highlighters wrap
+every identifier, number and operator in its own `<span class=…>`. Nothing
+collapsed them, so a single rustdoc page emitted over 3,600 span lines and saved
+**3%** of 950 KB. Preformatted blocks are now flattened to one text node —
+highlighting is presentational, the code is the content, and links inside
+survive as markdown. That page went to **32%**, and `docs.python.org` from 38%
+to 55%.
+
+**Diagram labels are content.** Dropping whole `<svg>` subtrees also dropped
+SQLite's railroad diagrams, which carry the actual keywords — `RECURSIVE`,
+`CAST`, `LIKE` — as SVG text. Geometry is discarded, text is kept; that page's
+word retention went from 93.8% to 100%.
+
+**A truncated link is worse than a long one.** Capping attribute values at 300
+characters looked like a win until measured: corpus-wide it saved under 2% while
+breaking a fifth of one page's links. The cap now sits at 1000 — insurance
+against unbounded values like base64 data URIs, not a compressor.
 
 **Whitespace is content inside `<pre>`.** Collapsing runs of spaces silently
 destroyed every code block and ASCII table — RFC 2616's entire table of contents

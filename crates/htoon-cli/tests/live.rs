@@ -142,7 +142,10 @@ fn live_pages_keep_their_headings_and_links() {
     // things a reader navigates by survive. What to require is derived from the
     // source rather than assumed: RFC 2616 is a bare `<pre>` document with no
     // `<title>` at all, and demanding one would only test the fixture.
-    for p in pages() {
+    let all = pages();
+    let total = all.len();
+    let mut checked = 0usize;
+    for p in all {
         let raw = Command::new("curl")
             .args(["-sSL", "--max-time", "60", &p.url])
             .output()
@@ -167,21 +170,26 @@ fn live_pages_keep_their_headings_and_links() {
         // Count link *targets*, not the attribute name. A tabularized column
         // writes `@href` once in its header and then a hundred URLs in the
         // rows, so counting `href` would undercount enormously.
+        // Pages legitimately vary: a scraping sandbox may carry eight links and
+        // an encyclopedia article a thousand. Check retention where there are
+        // enough links for the ratio to mean anything, and assert separately
+        // that the check was not vacuous across the manifest.
         let targets = href_values(&source);
-        assert!(
-            targets.len() > 20,
-            "{}: fixture should have plenty of links, found {}",
-            p.name,
-            targets.len()
-        );
-        let kept = targets.iter().filter(|t| text.contains(*t)).count();
-        assert!(
-            kept * 10 >= targets.len() * 8,
-            "{}: only {kept} of {} link targets survived",
-            p.name,
-            targets.len()
-        );
+        if targets.len() >= 20 {
+            checked += 1;
+            let kept = targets.iter().filter(|t| text.contains(*t)).count();
+            assert!(
+                kept * 10 >= targets.len() * 8,
+                "{}: only {kept} of {} link targets survived",
+                p.name,
+                targets.len()
+            );
+        }
     }
+    assert!(
+        checked * 2 >= total,
+        "link retention was only exercised on {checked} of {total} pages"
+    );
 }
 
 /// Distinct `href` values in a document, ignoring in-page anchors and the

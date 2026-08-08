@@ -59,9 +59,16 @@ fn prune_children(dom: &mut Dom, parent: NodeId, profile: &Profile, preformatted
                     continue;
                 }
                 if tag == "svg" {
-                    // The inner path data is never useful; the fact that an
-                    // icon is present sometimes is.
+                    // Geometry is never useful, but the labels inside a
+                    // diagram are: SQLite's railroad diagrams carry the actual
+                    // keywords — RECURSIVE, CAST, LIKE — as SVG text, and
+                    // dropping the whole subtree loses them.
+                    let label = svg_text(dom, id);
                     dom.set_children(id, Vec::new());
+                    if !label.is_empty() {
+                        let line = dom.node(id).line;
+                        dom.push(NodeKind::Text(label), line, Some(id));
+                    }
                 } else {
                     prune_children(dom, id, profile, preformatted);
                 }
@@ -128,6 +135,25 @@ fn trim_edges(dom: &mut Dom, kept: Vec<NodeId>) -> Vec<NodeId> {
         .collect()
 }
 
+/// All text anywhere inside an `<svg>`, space-joined. Diagram labels are
+/// content; the paths and transforms around them are not.
+fn svg_text(dom: &Dom, id: NodeId) -> String {
+    let mut words: Vec<String> = Vec::new();
+    let mut stack = vec![id];
+    while let Some(cur) = stack.pop() {
+        if let NodeKind::Text(t) = &dom.node(cur).kind {
+            let t = t.trim();
+            if !t.is_empty() {
+                words.push(t.to_string());
+            }
+        }
+        for &c in dom.children(cur).iter().rev() {
+            stack.push(c);
+        }
+    }
+    words.join(" ")
+}
+
 fn head_keeper(dom: &Dom, id: NodeId, tag: &str) -> bool {
     match tag {
         "title" => true,
@@ -144,6 +170,22 @@ fn head_keeper(dom: &Dom, id: NodeId, tag: &str) -> bool {
 fn filter_attrs(dom: &mut Dom, id: NodeId, profile: &Profile) {
     if let NodeKind::Element { attrs, classes, .. } = &mut dom.node_mut(id).kind {
         attrs.retain(|(k, _)| profile.attr_allowed(k));
+        // Attribute whitespace is never significant, and source formatting
+        // leaks into it: an empty `<meta name=description>` written across
+        // three lines arrives as "\n    \n". A value that collapses to nothing
+        // carries no information, but an *originally* empty one is a boolean
+        // attribute — `required` — and has to stay.
+        attrs.retain_mut(|(_, v)| {
+            if v.is_empty() {
+                return true;
+            }
+            let collapsed = v.split_whitespace().collect::<Vec<_>>().join(" ");
+            if collapsed.is_empty() {
+                return false;
+            }
+            *v = truncate(&collapsed, profile.max_attr);
+            true
+        });
         if classes.len() > profile.keep_classes {
             classes.truncate(profile.keep_classes);
         }
@@ -237,6 +279,15 @@ mod tests {
             .collect()
     }
 
+    fn attrs_of(dom: &Dom, want: &str) -> Vec<(String, String)> {
+        dom.nodes()
+            .find_map(|n| match &n.kind {
+                NodeKind::Element { tag, attrs, .. } if tag == want => Some(attrs.clone()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
     fn all_text(dom: &Dom) -> String {
         dom.nodes()
             .filter_map(|n| match &n.kind {
@@ -279,6 +330,71 @@ mod tests {
     }
 
     #[test]
+    fn collapses_whitespace_inside_attribute_values() {
+        // Source formatting leaks in: a `<meta>` written across three lines
+        // arrives with newlines and indentation in its content attribute.
+        let mut dom = parse_html("<a href=\"/x\" title=\"a\n    b\">go</a>");
+        prune(&mut dom, &Profile::balanced());
+        assert!(
+            attrs_of(&dom, "a").contains(&("title".to_string(), "a b".to_string())),
+            "got {:?}",
+            attrs_of(&dom, "a")
+        );
+    }
+
+    #[test]
+    fn drops_attributes_whose_value_is_only_whitespace() {
+        let mut dom = parse_html(
+            "<html><head><meta name=\"description\" content=\"\n  \n\"></head><body><p>x</p></body></html>",
+        );
+        prune(&mut dom, &Profile::balanced());
+        for n in dom.nodes() {
+            if let NodeKind::Element { tag, attrs, .. } = &n.kind
+                && tag == "meta"
+            {
+                assert!(
+                    !attrs.iter().any(|(k, _)| k == "content"),
+                    "empty content survived: {attrs:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn keeps_boolean_attributes_whose_value_is_genuinely_empty() {
+        let mut dom = parse_html("<input type=\"text\" required>");
+        prune(&mut dom, &Profile::balanced());
+        assert!(
+            attrs_of(&dom, "input")
+                .iter()
+                .any(|(k, v)| k == "required" && v.is_empty()),
+            "got {:?}",
+            attrs_of(&dom, "input")
+        );
+    }
+
+    #[test]
+    fn truncates_runaway_attribute_values() {
+        // Some links embed a whole document: rustdoc's "Run" link URL-encodes
+        // the entire code sample sitting next to it.
+        let long = "x".repeat(900);
+        let mut dom = parse_html(&format!("<a href=\"/p?code={long}\">go</a>"));
+        let mut p = Profile::balanced();
+        p.max_attr = 100;
+        prune(&mut dom, &p);
+        let href = attrs_of(&dom, "a")
+            .into_iter()
+            .find(|(k, _)| k == "href")
+            .expect("href")
+            .1;
+        assert!(href.len() < 140, "not truncated: {}", href.len());
+        assert!(
+            href.contains("chars]"),
+            "truncation must be visible: {href}"
+        );
+    }
+
+    #[test]
     fn truncates_long_text_with_marker() {
         let long = "x".repeat(500);
         let mut dom = parse_html(&format!("<p>{long}</p>"));
@@ -305,12 +421,34 @@ mod tests {
     }
 
     #[test]
-    fn replaces_svg_with_placeholder() {
+    fn replaces_svg_geometry_with_a_placeholder() {
         let mut dom = parse_html("<div><svg><path d=\"M0 0\"/></svg></div>");
         prune(&mut dom, &Profile::balanced());
         let tags = render_tags(&dom);
         assert!(tags.contains(&"svg".to_string()), "got {tags:?}");
         assert!(!tags.contains(&"path".to_string()));
+    }
+
+    #[test]
+    fn keeps_the_labels_inside_a_diagram() {
+        // A railroad or flow diagram carries its meaning in its text; only the
+        // geometry around it is noise.
+        let mut dom = parse_html(
+            "<svg><g transform=\"translate(4)\"><path d=\"M0 0\"/>\
+             <text x=\"1\">RECURSIVE</text><text x=\"9\">CAST</text></g></svg>",
+        );
+        prune(&mut dom, &Profile::balanced());
+        assert_eq!(all_text(&dom), "RECURSIVE CAST");
+        assert!(!render_tags(&dom).contains(&"path".to_string()));
+        assert!(!render_tags(&dom).contains(&"text".to_string()));
+    }
+
+    #[test]
+    fn a_wordless_icon_stays_a_bare_placeholder() {
+        let mut dom = parse_html("<p>x</p><svg viewBox=\"0 0 16 16\"><circle r=\"8\"/></svg>");
+        prune(&mut dom, &Profile::balanced());
+        assert_eq!(all_text(&dom), "x");
+        assert!(render_tags(&dom).contains(&"svg".to_string()));
     }
 
     #[test]

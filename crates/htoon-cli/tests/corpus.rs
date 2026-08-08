@@ -23,6 +23,9 @@ const FIXTURES: &[(&str, f64)] = &[
     // Cards with irregularly-present badges, ratings, shipping notes and
     // stock warnings. Exact shape matching manages only ~39% here.
     ("optional.html", 0.70),
+    // Reference docs: per-token syntax highlighting, an ASCII diagram, and
+    // links that URL-encode the code sample beside them.
+    ("code.html", 0.50),
     // Lower than the others by design: a hand-written template is already
     // terse, and the form-semantics attributes htoon keeps (action, method,
     // for, required) are most of what is left.
@@ -56,6 +59,39 @@ fn irregular_optional_fields_still_form_one_table() {
             .count(),
         1,
         "cards were split across runs:\n{out}"
+    );
+}
+
+/// Syntax highlighters wrap every token in its own span. Left alone each one
+/// becomes an output line — a single real doc page produced over 3,600 — so a
+/// code block must arrive as exactly one line, with its indentation intact.
+#[test]
+fn highlighted_code_blocks_do_not_explode_into_one_line_per_token() {
+    let out = convert("code.html");
+    assert!(
+        !out.lines().any(|l| l.trim_start().starts_with("span")),
+        "highlighting spans reached the output:\n{out}"
+    );
+
+    let code_lines: Vec<&str> = out
+        .lines()
+        .filter(|l| l.contains("let mut v = Vec::new();"))
+        .collect();
+    assert_eq!(code_lines.len(), 1, "code block was split: {code_lines:?}");
+    assert!(
+        code_lines[0].contains("\\n    "),
+        "code indentation lost: {}",
+        code_lines[0]
+    );
+
+    // The ASCII diagram is alignment and nothing else.
+    let diagram = out
+        .lines()
+        .find(|l| l.contains("+-----------+"))
+        .expect("diagram line");
+    assert!(
+        diagram.contains("| ptr       | len    |"),
+        "column alignment lost: {diagram}"
     );
 }
 

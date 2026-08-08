@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="
+    Reference documentation with syntax-highlighted code.
+  ">
+  <title>Vec — API documentation</title>
+  <style>.kw{color:#8959a8}pre{background:#f7f7f7}</style>
+  <script>window.SEARCH_INDEX={"vec":["push","pop"]};</script>
+</head>
+<body>
+  <main id="doc">
+    <h1 class="title">Struct <code>Vec</code></h1>
+    <p class="summary">A contiguous growable array type, written as <code>Vec&lt;T&gt;</code>, short for vector.</p>
+    <h2 id="methods">Methods</h2>
+    <table class="methods"><thead><tr><th>Method</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr class="method-row"><td class="method-name"><a href="#m-0"><code>push</code></a></td>
+        <td class="method-desc">Appends an element to the back of a collection.</td></tr>
+        <tr class="method-row"><td class="method-name"><a href="#m-1"><code>pop</code></a></td>
+        <td class="method-desc">Removes the last element and returns it, or None if empty.</td></tr>
+        <tr class="method-row"><td class="method-name"><a href="#m-2"><code>len</code></a></td>
+        <td class="method-desc">Returns the number of elements in the vector.</td></tr>
+        <tr class="method-row"><td class="method-name"><a href="#m-3"><code>clear</code></a></td>
+        <td class="method-desc">Clears the vector, removing all values.</td></tr>
+        <tr class="method-row"><td class="method-name"><a href="#m-4"><code>insert</code></a></td>
+        <td class="method-desc">Inserts an element at position index.</td></tr>
+      </tbody>
+    </table>
+    <h2 id="examples">Examples</h2>
+      <section class="example">
+        <h3 class="example__title">Creating a vector</h3>
+        <div class="example-wrap">
+          <a class="test-arrow" title="Run this code" href="https://play.example.org/?edition=2021&amp;code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20mut%20v%20%3D%20Vec%3A%3Anew%28%29%3B%0A%20%20%20%20v.push%281%29%3B%0A%20%20%20%20v.push%282%29%3B%0A%7D">Run</a>
+          <pre class="rust rust-example-rendered"><code><span class="kw">fn</span> <span class="ident">main</span>() {
+    <span class="kw">let</span> <span class="kw">mut</span> <span class="ident">v</span> = <span class="ident">Vec</span>::<span class="ident">new</span>();
+    <span class="ident">v</span>.<span class="ident">push</span>(<span class="number">1</span>);
+    <span class="ident">v</span>.<span class="ident">push</span>(<span class="number">2</span>);
+}</code></pre>
+        </div>
+      </section>
+      <section class="example">
+        <h3 class="example__title">Iterating</h3>
+        <div class="example-wrap">
+          <a class="test-arrow" title="Run this code" href="https://play.example.org/?edition=2021&amp;code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20v%20%3D%20vec%21%5B1%2C%202%2C%203%5D%3B%0A%20%20%20%20for%20x%20in%20%26v%20%7B%0A%20%20%20%20%20%20%20%20show%28x%29%3B%0A%20%20%20%20%7D%0A%7D">Run</a>
+          <pre class="rust rust-example-rendered"><code><span class="kw">fn</span> <span class="ident">main</span>() {
+    <span class="kw">let</span> <span class="ident">v</span> = <span class="ident">vec</span>![<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>];
+    <span class="kw">for</span> <span class="ident">x</span> <span class="kw">in</span> &amp;<span class="ident">v</span> {
+        <span class="ident">show</span>(<span class="ident">x</span>);
+    }
+}</code></pre>
+        </div>
+      </section>
+      <section class="example">
+        <h3 class="example__title">Pattern matching</h3>
+        <div class="example-wrap">
+          <a class="test-arrow" title="Run this code" href="https://play.example.org/?edition=2021&amp;code=fn%20describe%28n%3A%20i32%29%20-%3E%20Label%20%7B%0A%20%20%20%20match%20n%20%7B%0A%20%20%20%20%20%20%20%200%20%3D%3E%20Label%3A%3AZero%2C%0A%20%20%20%20%20%20%20%20_%20%3D%3E%20Label%3A%3AOther%2C%0A%20%20%20%20%7D%0A%7D">Run</a>
+          <pre class="rust rust-example-rendered"><code><span class="kw">fn</span> <span class="ident">describe</span>(<span class="ident">n</span>: <span class="ident">i32</span>) -&gt; <span class="ident">Label</span> {
+    <span class="kw">match</span> <span class="ident">n</span> {
+        <span class="number">0</span> =&gt; <span class="ident">Label</span>::<span class="ident">Zero</span>,
+        <span class="ident">_</span> =&gt; <span class="ident">Label</span>::<span class="ident">Other</span>,
+    }
+}</code></pre>
+        </div>
+      </section>
+      <section class="example">
+        <h3 class="example__title">Structs</h3>
+        <div class="example-wrap">
+          <a class="test-arrow" title="Run this code" href="https://play.example.org/?edition=2021&amp;code=pub%20struct%20Point%20%7B%0A%20%20%20%20x%3A%20i32%2C%0A%20%20%20%20y%3A%20i32%2C%0A%7D%0A%0Aimpl%20Point%20%7B%0A%20%20%20%20pub%20fn%20origin%28%29%20-%3E%20Point%20%7B%0A%20%20%20%20%20%20%20%20Point%20%7B%20x%3A%200%2C%20y%3A%200%20%7D%0A%20%20%20%20%7D%0A%7D">Run</a>
+          <pre class="rust rust-example-rendered"><code><span class="kw">pub</span> <span class="kw">struct</span> <span class="ident">Point</span> {
+    <span class="ident">x</span>: <span class="ident">i32</span>,
+    <span class="ident">y</span>: <span class="ident">i32</span>,
+}
+
+<span class="kw">impl</span> <span class="ident">Point</span> {
+    <span class="kw">pub</span> <span class="kw">fn</span> <span class="ident">origin</span>() -&gt; <span class="ident">Point</span> {
+        <span class="ident">Point</span> { <span class="ident">x</span>: <span class="number">0</span>, <span class="ident">y</span>: <span class="number">0</span> }
+    }
+}</code></pre>
+        </div>
+      </section>
+    <h2 id="ascii">Layout</h2>
+    <pre class="diagram">Vec
+ +-----------+--------+----------+
+ | ptr       | len    | capacity |
+ +-----------+--------+----------+
+</pre>
+  </main>
+</body>
+</html>

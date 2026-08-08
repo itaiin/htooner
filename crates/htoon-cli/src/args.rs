@@ -49,6 +49,11 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub max_text: Option<usize>,
 
+    /// Truncate attribute values longer than this many characters. Some links
+    /// embed a whole document; data URIs are unbounded.
+    #[arg(long, global = true)]
+    pub max_attr: Option<usize>,
+
     /// Consecutive same-shaped siblings needed before they become a table.
     #[arg(long, global = true)]
     pub min_rows: Option<usize>,
@@ -113,6 +118,9 @@ impl Cli {
         };
         if let Some(m) = self.max_text {
             profile.max_text = m;
+        }
+        if let Some(m) = self.max_attr {
+            profile.max_attr = m;
         }
         if let Some(r) = self.min_rows {
             profile.min_rows = r;
