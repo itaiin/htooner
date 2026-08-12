@@ -1,4 +1,4 @@
-# htoon
+# htooner
 
 [![CI](https://github.com/itaiin/htooner/actions/workflows/ci.yml/badge.svg)](https://github.com/itaiin/htooner/actions/workflows/ci.yml)
 [![Live benchmark](https://github.com/itaiin/htooner/actions/workflows/live.yml/badge.svg)](https://github.com/itaiin/htooner/actions/workflows/live.yml)
