@@ -10,7 +10,7 @@ header.hdr>form.searchbox(action=/search) §6
 main#results §7
   p.result-count About 10 results §7
   ol.result-list §7
-    li.result.js-result[10|]{a.result__link|a@href|cite.result__cite|p.result__snippet|span.result__time}: §7
+    "li.result.js-result"[10|]{a.result__link|"a@href"|cite.result__cite|p.result__snippet|span.result__time}: §7
       Rust ownership explained|"https://example.com/rust-ownership"|"https://example.com/rust-ownership"|A practical walkthrough of moves, borrows and lifetimes with worked examples.|2m ago
       Understanding html5ever|"https://example.com/html5ever"|"https://example.com/html5ever"|How the spec-compliant tokeniser and tree builder fit together.|1h ago
       Token budgets for agents|"https://example.com/token-budgets"|"https://example.com/token-budgets"|Measuring and controlling context consumption in long-running agents.|3h ago
@@ -22,7 +22,7 @@ main#results §7
       Snapshot testing|"https://example.com/snapshots"|"https://example.com/snapshots"|Keeping generated output honest as code changes.|6d ago
       Shape hashing trees|"https://example.com/shapes"|"https://example.com/shapes"|Detecting structural repetition without comparing values.|1w ago
   nav.pager(aria-label=Pagination) §8
-    a.pager__link[4]{_,@href}: §8
+    a.pager__link[4]{_,"@href"}: §8
       "1",?p=1
       "2",?p=2
       "3",?p=3

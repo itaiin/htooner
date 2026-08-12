@@ -98,7 +98,7 @@ that are worth as much as the format itself.
 title Catalogue — Northwind Housewares §7
 header.site-header>div.site-header__inner.container §27
   nav.site-nav(aria-label=Primary) §30
-    a[4]{_,@href}: §31
+    "a.site-nav__link"[4]{_,"@href"}: §31
       Home,/
       Products,/products
       About,/about
@@ -106,7 +106,7 @@ header.site-header>div.site-header__inner.container §27
 main#catalogue.main.main--grid>div.container.container--wide §38
   h1.page-title Housewares §40
   ul.product-grid.grid §42
-    li.product-card>div.product-card__inner[24]{img@alt,img@src,a.product-card__title,a@href,span.product-card__price,span.product-card__rating,span.product-card__stock}: §43
+    "li.product-card.card--grid"[24]{"img@alt","img@src","a.product-card__title","a@href","span.product-card__price","span.product-card__rating","span.product-card__stock"}: §43
       Aurora Desk Lamp,/img/p0.jpg,Aurora Desk Lamp,/products/0,"86.49","3.9",Backorder
       Basalt Mug,/img/p1.jpg,Basalt Mug,/products/1,"16.00","4.8",In stock
       ...
@@ -130,10 +130,13 @@ main#catalogue.main.main--grid>div.container.container--wide §38
 
 Values inside tabular blocks follow TOON's quoting rules, so numeric-looking
 strings, `true`/`false`/`null`, and anything containing the active delimiter are
-quoted.
+quoted. Keys and field names are quoted when they fall outside TOON's bare-key
+grammar, which markup-derived names usually do — `"a@href"`, `"Head-count"`,
+`"li.product-card.card--grid"`. See [TOON conformance](#toon-conformance).
 
 Column names come from a real `<thead>` when the table has one:
-`tr[12]{Region,Q1,Q2,Q3,Q4,YoY,Head-count,Pipeline}:`.
+`tr.row[12]{Region,Q1,Q2,Q3,Q4,YoY,"Head-count",Pipeline}:` — far better than
+the positional `td.td2` fallback.
 
 ## Install
 
@@ -242,6 +245,24 @@ and at least 80% of its link *targets* — counting URLs, not `href` occurrences
 since a tabularized column writes `@href` once in its header and then a hundred
 URLs in the rows.
 
+## TOON conformance
+
+A tabular block is a valid [TOON](https://github.com/toon-format/toon) document
+on its own. The output *as a whole* is not, by design — it is a Pug-like
+skeleton with TOON blocks embedded in it, and feeding the whole file to a TOON
+decoder fails on line 1.
+
+`§N` anchors are an htoon annotation with no place in the TOON grammar, so pass
+`--anchors none` if you intend to hand blocks to a decoder. `htoon fetch`
+already defaults to that.
+
+This is checked rather than claimed, because the claim was once wrong: an
+earlier version emitted every key bare regardless of content. Blocks still
+decoded — the reference implementation is lenient — while violating the written
+grammar for 20.6% of block keys and 64.1% of field names across 51 real pages.
+A lenient decoder is not a specification. Details and the manual cross-check
+procedure are in [docs/toon-conformance.md](docs/toon-conformance.md).
+
 ## Continuous integration
 
 | workflow | when | what |
@@ -271,6 +292,28 @@ Parsing uses `html5ever` with a delegating `TreeSink` that records each
 element's source line via `set_current_line`, then lowers into a flat arena IR.
 
 Design notes: `docs/superpowers/specs/2026-08-08-htoon-design.md`.
+
+## Credits and licence
+
+htoon is MIT licensed — see [LICENSE](LICENSE).
+
+The tabular blocks are [**TOON**](https://github.com/toon-format/toon), created
+by [Johann Schopplich](https://github.com/johannschopplich): a compact
+serialisation that hoists repeated object keys into a single header row. htoon
+would not be worth building without it — the whole design rests on the
+observation that HTML's repeated regions are exactly the uniform arrays TOON
+encodes well.
+
+- Format and reference implementation: <https://github.com/toon-format/toon>
+- Specification: <https://github.com/toon-format/spec>
+- Site: <https://toonformat.dev>
+
+TOON is MIT licensed, Copyright (c) 2025-PRESENT Johann Schopplich; htooner uses
+the same licence so the two are compatible. No TOON source is vendored or
+derived here — `crates/htoon-core/src/toon.rs` is an independent Rust
+implementation written against the published spec, and the reference TypeScript
+implementation is used only as an external cross-check. See
+[NOTICE.md](NOTICE.md).
 
 ## Known limitations
 

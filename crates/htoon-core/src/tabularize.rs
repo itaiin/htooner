@@ -273,7 +273,17 @@ fn enclosing_table(dom: &Dom, mut id: NodeId) -> Option<NodeId> {
 
 fn find_header_row(dom: &Dom, id: NodeId) -> Option<Vec<String>> {
     if let NodeKind::Table(tg) = &dom.node(id).kind {
-        if tg.row_tag == "th" && tg.columns.len() == 1 {
+        // Match the tag alone: a row tag is a full selector, so a header row
+        // whose cells carry a class arrives as `th.th`, not `th`.
+        let tag = tg
+            .row_tag
+            .split('>')
+            .next()
+            .unwrap_or(&tg.row_tag)
+            .split(['.', '#'])
+            .next()
+            .unwrap_or(&tg.row_tag);
+        if tag == "th" && tg.columns.len() == 1 {
             return Some(tg.rows.iter().filter_map(|r| r.first().cloned()).collect());
         }
         return None;
@@ -435,6 +445,29 @@ mod tests {
                 "Q1".to_string(),
                 "Head_count".to_string()
             ]
+        );
+    }
+
+    #[test]
+    fn finds_the_header_row_even_when_its_cells_carry_classes() {
+        // A row tag is a full selector, so a classed header row arrives as
+        // `th.th`. Matching the whole selector silently lost the real names.
+        let html = "<table><thead><tr><th class=\"th\">Region</th><th class=\"th\">Q1</th>\
+            <th class=\"th\">Q2</th></tr></thead><tbody>\
+            <tr class=\"row\"><td>EMEA</td><td>1</td><td>2</td></tr>\
+            <tr class=\"row\"><td>APAC</td><td>3</td><td>4</td></tr>\
+            <tr class=\"row\"><td>AMER</td><td>5</td><td>6</td></tr>\
+            </tbody></table>";
+        let mut dom = prep(html);
+        tabularize(&mut dom, &Profile::balanced());
+        let body = tables(&dom)
+            .into_iter()
+            .find(|t| t.row_tag.starts_with("tr"))
+            .expect("a tr table");
+        assert_eq!(
+            body.columns,
+            vec!["Region".to_string(), "Q1".to_string(), "Q2".to_string()],
+            "header names were lost"
         );
     }
 

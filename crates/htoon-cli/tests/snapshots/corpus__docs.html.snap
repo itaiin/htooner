@@ -8,7 +8,7 @@ body.docs §8
   div.doc-layout.container §9
     aside.doc-sidebar>nav.toc(aria-label="Table of contents")
       ul.toc__list
-        li.toc__item[6]{a.toc__link,a@href}: §10
+        li.toc__item[6]{a.toc__link,"a@href"}: §10
           Installation,"#0"
           Quick start,"#1"
           Profiles,"#2"
@@ -17,7 +17,7 @@ body.docs §8
           Limitations,"#5"
     main#content.doc-main §11
       h1.doc-title Documentation
-      section.doc-section[6|]{h2.doc-section__title|p.doc-section__body|@id}: §11
+      "section.doc-section"[6|]{"h2.doc-section__title"|"p.doc-section__body"|"@id"}: §11
         Installation|Install with `cargo install htoon`. The binary is self-contained and has no runtime dependencies beyond a working TLS trust store, which it uses only for `htoon fetch`.|"0"
         Quick start|Point `htoon convert` at any HTML file. By default it uses the **balanced** profile, which drops scripts and styles, collapses wrapper chains, and folds repeated siblings into tabular blocks.|"1"
         Profiles|Three profiles ship in the box. *Conservative* only removes scripts and styles. *Balanced* is the default. *Aggressive* additionally drops page chrome such as navigation and footers, and is best suited to article extraction.|"2"

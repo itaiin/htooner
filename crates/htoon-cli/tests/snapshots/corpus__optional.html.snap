@@ -8,7 +8,7 @@ main#grid §11
   h1 Everything §12
   p.lede Not every item has a badge, a rating, a shipping note, or a stock warning. §13
   ul.cards §14
-    li.card[30]{a.card__title,a@href,span.card__price,span.card__badge,span.card__rating,span.card__ship,p.card__note}: §15
+    li.card[30]{a.card__title,"a@href",span.card__price,span.card__badge,span.card__rating,span.card__ship,p.card__note}: §15
       Aurora Lamp,/item/0,"79.00",New,"4.6",Free shipping,Only a few left in stock.
       Basalt Mug,/item/1,"118.00",New,"",Free shipping,""
       Cobalt Notebook,/item/2,"132.99",Last one,"","",Only a few left in stock.

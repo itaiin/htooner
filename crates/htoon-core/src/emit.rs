@@ -3,7 +3,7 @@
 
 use crate::collapse::selector_of;
 use crate::dom::{Dom, NodeId, NodeKind, TableGroup};
-use crate::toon::{delim_marker, pick_delimiter, quote_value};
+use crate::toon::{delim_marker, pick_delimiter, quote_key, quote_value};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchors {
@@ -141,10 +141,17 @@ fn emit_table(tg: &TableGroup, depth: usize, opts: &EmitOpts, out: &mut String) 
     let inner = " ".repeat((depth + 1) * opts.indent);
     let d = pick_delimiter(&tg.rows);
     let ds = d.to_string();
-    let cols = tg.columns.join(&ds);
+    // Keys and field names are quoted per spec §7.3 when they fall outside the
+    // bare-key grammar, which markup-derived names usually do.
+    let cols = tg
+        .columns
+        .iter()
+        .map(|c| quote_key(c))
+        .collect::<Vec<_>>()
+        .join(&ds);
     let mut header = format!(
         "{pad}{}[{}{}]{{{}}}:",
-        tg.row_tag,
+        quote_key(&tg.row_tag),
         tg.rows.len(),
         delim_marker(d),
         cols
@@ -259,7 +266,10 @@ mod tests {
         let out = conv(
             "<body><nav><a href=\"/\">Home</a><a href=\"/d\">Docs</a><a href=\"/b\">Blog</a></nav></body>",
         );
-        assert!(out.contains("a[3]{_,@href}:"), "got:\n{out}");
+        assert!(
+            out.contains("a[3]{_,\"@href\"}:"),
+            "attribute field names must be quoted per spec 7.3; got:\n{out}"
+        );
         assert!(out.contains("Home,/"), "got:\n{out}");
         assert!(out.contains("Docs,/d"), "got:\n{out}");
     }

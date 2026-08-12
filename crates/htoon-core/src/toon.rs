@@ -1,7 +1,16 @@
-//! TOON value encoding: quoting, escaping, and delimiter selection.
+//! TOON value encoding: quoting, escaping, key quoting and delimiter selection.
 //!
-//! Follows the TOON spec's §7.1 escape table and §7.2 quoting rules so that a
-//! conforming TOON decoder reads our tabular blocks without special cases.
+//! Implements the TOON spec's §7.1 escape table, §7.2 value quoting and §7.3
+//! key grammar, so a tabular block is a valid TOON document on its own.
+//!
+//! An independent implementation written against the published specification —
+//! no TOON source is vendored or derived. TOON is MIT licensed, Copyright (c)
+//! 2025-PRESENT Johann Schopplich: <https://github.com/toon-format/toon>.
+//!
+//! Conformance is checked, not assumed. An earlier version emitted keys bare
+//! whatever they contained; every block still decoded, because the reference
+//! decoder is lenient, while violating §7.3 for a fifth of block keys and two
+//! thirds of field names. See `docs/toon-conformance.md`.
 
 /// Delimiters in escalation order. A block uses the first one that appears in
 /// none of its values, so quoting stays rare.
@@ -120,6 +129,34 @@ pub fn quote_value(s: &str, delim: char) -> String {
     }
 }
 
+/// Whether a key may appear bare, per spec §7.3: `^[A-Za-z_][A-Za-z0-9_.]*$`.
+///
+/// Deliberately narrower than it looks. The names htoon derives from markup
+/// routinely fall outside it — `a@href` from an attribute slot, any hyphenated
+/// CSS class, `tr.athing+tr` from a compound row — so most of them must be
+/// quoted.
+fn is_bare_key(s: &str) -> bool {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+}
+
+/// Encodes a block key or field name, quoting it when the grammar requires.
+///
+/// Applies to the header only — once per block, never per row — so the cost is
+/// about 0.2% of output, and without it a strict decoder rejects roughly a
+/// fifth of the block headers we emit.
+pub fn quote_key(s: &str) -> String {
+    if is_bare_key(s) {
+        s.to_string()
+    } else {
+        format!("\"{}\"", escape(s))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,6 +215,48 @@ mod tests {
         assert_eq!(pick_delimiter(&rows2), ',');
         let rows3 = vec![vec!["a,b|c".to_string()]];
         assert_eq!(pick_delimiter(&rows3), '\t');
+    }
+
+    #[test]
+    fn leaves_spec_legal_keys_bare() {
+        // Exactly the grammar in spec 7.3: ^[A-Za-z_][A-Za-z0-9_.]*$
+        for k in [
+            "li",
+            "span.price",
+            "span.card__price",
+            "_",
+            "a2",
+            "Region",
+            "x.y.z",
+        ] {
+            assert_eq!(quote_key(k), k, "{k} should stay bare");
+        }
+    }
+
+    #[test]
+    fn quotes_keys_the_grammar_forbids() {
+        // Every one of these is a name htoon actually derives from real markup.
+        for k in [
+            "a@href",                     // attribute slot
+            "li.product-card.card--grid", // hyphenated CSS class
+            "tr.athing+tr",               // compound row of an interleaved cycle
+            "div>svg.pikchr",             // collapsed wrapper chain
+            "Head-count",                 // column name taken from a <thead>
+            "2col",                       // leading digit
+            "",                           // empty
+        ] {
+            let q = quote_key(k);
+            assert!(
+                q.starts_with('"') && q.ends_with('"'),
+                "{k:?} must be quoted, got {q}"
+            );
+        }
+    }
+
+    #[test]
+    fn escapes_inside_quoted_keys() {
+        assert_eq!(quote_key("a\"b"), "\"a\\\"b\"");
+        assert_eq!(quote_key("a\nb"), "\"a\\nb\"");
     }
 
     #[test]
