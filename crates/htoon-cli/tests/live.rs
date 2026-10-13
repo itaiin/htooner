@@ -12,6 +12,7 @@
 //! frozen standards — so the savings floors mean something across runs.
 
 use std::process::Command;
+use std::time::Duration;
 
 fn bin() -> &'static str {
     env!("CARGO_BIN_EXE_htoon")
@@ -42,6 +43,91 @@ fn pages() -> Vec<Page> {
             min_saved: p["min_saved"].as_f64().expect("min_saved"),
         })
         .collect()
+}
+
+/// What came back from one page: the raw source and htoon's conversion of it.
+enum Fetch {
+    Ok {
+        source: Vec<u8>,
+        converted: Vec<u8>,
+    },
+    /// The server stayed down (5xx, 429, timeout) through every retry. That is
+    /// a third-party outage, not a regression, so callers skip the page.
+    Unavailable(String),
+    /// Anything else: a 404, a conversion error. These still fail the suite.
+    Failed(String),
+}
+
+/// Waits between attempts. A gateway that just returned 503 rarely recovers
+/// in a second, so back off generously; the job has a 20-minute budget.
+const BACKOFF: [Duration; 2] = [Duration::from_secs(10), Duration::from_secs(30)];
+
+fn is_transient(stderr: &str) -> bool {
+    // Error shapes come from src/fetch.rs: `... returned HTTP 503 ...` for a
+    // bad status, `request to ... failed: ...` for connect errors and timeouts.
+    stderr.contains("returned HTTP 5")
+        || stderr.contains("returned HTTP 429")
+        || stderr.contains("request to ")
+}
+
+fn fetch_page(p: &Page) -> Fetch {
+    let mut attempt = 0;
+    let converted = loop {
+        let out = Command::new(bin())
+            .args(["fetch", "--no-legend", &p.url])
+            .output()
+            .expect("run htoon fetch");
+        if out.status.success() {
+            break out.stdout;
+        }
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        if !is_transient(&err) {
+            return Fetch::Failed(format!("{}: fetch failed: {err}", p.name));
+        }
+        let Some(wait) = BACKOFF.get(attempt) else {
+            return Fetch::Unavailable(format!("{}: {err}", p.name));
+        };
+        eprintln!("{}: transient failure, retrying in {wait:?}: {err}", p.name);
+        std::thread::sleep(*wait);
+        attempt += 1;
+    };
+
+    // curl retries transient statuses itself. If it still comes back empty
+    // just after htoon fetched the page fine, the server is flapping.
+    let raw = Command::new("curl")
+        .args([
+            "-sSfL",
+            "--max-time",
+            "60",
+            "--retry",
+            "3",
+            "--retry-delay",
+            "5",
+        ])
+        .arg(&p.url)
+        .output()
+        .expect("run curl");
+    if !raw.status.success() || raw.stdout.is_empty() {
+        return Fetch::Unavailable(format!("{}: could not fetch the original", p.name));
+    }
+    Fetch::Ok {
+        source: raw.stdout,
+        converted,
+    }
+}
+
+/// Skips are reported, but a run where most of the manifest was unreachable
+/// (no network at all, say) proves nothing and must not pass.
+fn check_availability(unavailable: &[String], total: usize) {
+    for u in unavailable {
+        eprintln!("SKIPPED (server unavailable) {u}");
+    }
+    assert!(
+        unavailable.len() * 3 <= total,
+        "{} of {total} pages unreachable; the run measured too little:\n{}",
+        unavailable.len(),
+        unavailable.join("\n")
+    );
 }
 
 #[test]
@@ -84,31 +170,22 @@ fn live_page_list_is_well_formed_and_stable() {
 #[test]
 #[ignore = "requires network access; run with --ignored"]
 fn every_live_page_meets_its_savings_floor() {
+    let all = pages();
+    let total = all.len();
     let mut failures = Vec::new();
-    for p in pages() {
-        let out = Command::new(bin())
-            .args(["fetch", "--no-legend", &p.url])
-            .output()
-            .expect("run htoon fetch");
-        if !out.status.success() {
-            failures.push(format!(
-                "{}: fetch failed: {}",
-                p.name,
-                String::from_utf8_lossy(&out.stderr).trim()
-            ));
-            continue;
-        }
-        let converted = out.stdout.len();
-
-        let raw = Command::new("curl")
-            .args(["-sSL", "--max-time", "60", &p.url])
-            .output()
-            .expect("run curl");
-        let original = raw.stdout.len();
-        if original == 0 {
-            failures.push(format!("{}: could not fetch the original", p.name));
-            continue;
-        }
+    let mut unavailable = Vec::new();
+    for p in all {
+        let (original, converted) = match fetch_page(&p) {
+            Fetch::Ok { source, converted } => (source.len(), converted.len()),
+            Fetch::Unavailable(why) => {
+                unavailable.push(why);
+                continue;
+            }
+            Fetch::Failed(why) => {
+                failures.push(why);
+                continue;
+            }
+        };
 
         let saved = 1.0 - converted as f64 / original as f64;
         println!(
@@ -133,6 +210,7 @@ fn every_live_page_meets_its_savings_floor() {
         "live benchmark regressions:\n{}",
         failures.join("\n")
     );
+    check_availability(&unavailable, total);
 }
 
 #[test]
@@ -145,20 +223,19 @@ fn live_pages_keep_their_headings_and_links() {
     let all = pages();
     let total = all.len();
     let mut checked = 0usize;
+    let mut unavailable = Vec::new();
     for p in all {
-        let raw = Command::new("curl")
-            .args(["-sSL", "--max-time", "60", &p.url])
-            .output()
-            .expect("run curl");
+        let (raw, converted) = match fetch_page(&p) {
+            Fetch::Ok { source, converted } => (source, converted),
+            Fetch::Unavailable(why) => {
+                unavailable.push(why);
+                continue;
+            }
+            Fetch::Failed(why) => panic!("{why}"),
+        };
         // Kept in its original case: href values are compared verbatim below.
-        let source = String::from_utf8_lossy(&raw.stdout).to_string();
-
-        let out = Command::new(bin())
-            .args(["fetch", "--no-legend", &p.url])
-            .output()
-            .expect("run htoon fetch");
-        assert!(out.status.success(), "{}: fetch failed", p.name);
-        let text = String::from_utf8_lossy(&out.stdout);
+        let source = String::from_utf8_lossy(&raw).to_string();
+        let text = String::from_utf8_lossy(&converted);
 
         if source.to_lowercase().contains("<title") {
             assert!(
@@ -186,8 +263,9 @@ fn live_pages_keep_their_headings_and_links() {
             );
         }
     }
+    check_availability(&unavailable, total);
     assert!(
-        checked * 2 >= total,
+        checked * 2 >= total - unavailable.len(),
         "link retention was only exercised on {checked} of {total} pages"
     );
 }
@@ -231,11 +309,15 @@ fn preformatted_pages_keep_their_column_alignment() {
         .into_iter()
         .find(|p| p.name == "rfc-2616")
         .expect("rfc-2616 in the manifest");
-    let out = Command::new(bin())
-        .args(["fetch", "--no-legend", &rfc.url])
-        .output()
-        .expect("run htoon fetch");
-    let text = String::from_utf8_lossy(&out.stdout);
+    let converted = match fetch_page(&rfc) {
+        Fetch::Ok { converted, .. } => converted,
+        Fetch::Unavailable(why) => {
+            eprintln!("SKIPPED (server unavailable) {why}");
+            return;
+        }
+        Fetch::Failed(why) => panic!("{why}"),
+    };
+    let text = String::from_utf8_lossy(&converted);
     assert!(
         text.contains("Network Working Group") && text.contains("R. Fielding"),
         "header block missing"
